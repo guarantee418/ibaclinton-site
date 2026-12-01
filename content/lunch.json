@@ -17,7 +17,11 @@
         },
         {
           "day": "Thursday",
-          "meal": "Burgers & Tots"
+          "meal": "Burgers & Tots",
+          "options": [
+            "Hamburger",
+            "Cheeseburger"
+          ]
         },
         {
           "day": "Friday",
