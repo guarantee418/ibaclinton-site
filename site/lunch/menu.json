@@ -36,7 +36,10 @@
       "key": "thu",
       "day": "Thursday",
       "meal": "Burgers & Tots",
-      "options": [],
+      "options": [
+        "Hamburger",
+        "Cheeseburger"
+      ],
       "date": "2026-12-10",
       "date_label": "Dec 10"
     },
@@ -177,7 +180,10 @@
           "key": "thu",
           "day": "Thursday",
           "meal": "Burgers & Tots",
-          "options": [],
+          "options": [
+            "Hamburger",
+            "Cheeseburger"
+          ],
           "date": "2026-12-10",
           "date_label": "Dec 10"
         },
