@@ -1,58 +1,56 @@
 {
-  "week_start": "2026-12-07",
-  "week_end": "2026-12-11",
-  "week_label": "December 7 \u2013 11",
-  "deadline": "2026-12-04T14:00:00+00:00",
-  "deadline_label": "Friday, December 4 at 9:00 AM",
-  "deadline_short": "Fri 12/4, 9 AM",
+  "week_start": "2026-12-14",
+  "week_end": "2026-12-18",
+  "week_label": "December 14 \u2013 17",
+  "deadline": "2026-12-11T14:00:00+00:00",
+  "deadline_label": "Friday, December 11 at 9:00 AM",
+  "deadline_short": "Fri 12/11, 9 AM",
   "note": "",
   "graphic": "",
   "days": [
     {
       "key": "mon",
       "day": "Monday",
-      "meal": "Chicken Tenders & Fries",
+      "meal": "Chicken Sandwich & Fries",
       "options": [],
-      "date": "2026-12-07",
-      "date_label": "Dec 7"
+      "date": "2026-12-14",
+      "date_label": "Dec 14"
     },
     {
       "key": "tue",
       "day": "Tuesday",
-      "meal": "Chili & Cornbread",
+      "meal": "Chipotle Bowls",
       "options": [],
-      "date": "2026-12-08",
-      "date_label": "Dec 8"
+      "date": "2026-12-15",
+      "date_label": "Dec 15"
     },
     {
       "key": "wed",
       "day": "Wednesday",
-      "meal": "Grilled Chicken, Roasted Potatoes, & Green Beans",
+      "meal": "Hotdogs & Mac n Cheese",
       "options": [],
-      "date": "2026-12-09",
-      "date_label": "Dec 9"
+      "date": "2026-12-16",
+      "date_label": "Dec 16"
     },
     {
       "key": "thu",
       "day": "Thursday",
-      "meal": "Burgers & Tots",
+      "meal": "Pizza & Chips",
       "options": [
-        "Hamburger",
-        "Cheeseburger"
+        "Cheese",
+        "Pepperoni"
       ],
-      "date": "2026-12-10",
-      "date_label": "Dec 10"
-    },
-    {
-      "key": "fri",
-      "day": "Friday",
-      "meal": "Chicken Quesadillas & Spanish Rice",
-      "options": [],
-      "date": "2026-12-11",
-      "date_label": "Dec 11"
+      "date": "2026-12-17",
+      "date_label": "Dec 17"
     }
   ],
-  "no_school": [],
+  "no_school": [
+    {
+      "day": "Friday",
+      "date": "2026-12-18",
+      "date_label": "Dec 18"
+    }
+  ],
   "prices": {
     "regular": 8.0,
     "preschool": 5.0,
@@ -143,60 +141,58 @@
   ],
   "weeks": [
     {
-      "week_start": "2026-12-07",
-      "week_end": "2026-12-11",
-      "week_label": "December 7 \u2013 11",
-      "deadline": "2026-12-04T14:00:00+00:00",
-      "deadline_label": "Friday, December 4 at 9:00 AM",
-      "deadline_short": "Fri 12/4, 9 AM",
+      "week_start": "2026-12-14",
+      "week_end": "2026-12-18",
+      "week_label": "December 14 \u2013 17",
+      "deadline": "2026-12-11T14:00:00+00:00",
+      "deadline_label": "Friday, December 11 at 9:00 AM",
+      "deadline_short": "Fri 12/11, 9 AM",
       "note": "",
       "graphic": "",
       "days": [
         {
           "key": "mon",
           "day": "Monday",
-          "meal": "Chicken Tenders & Fries",
+          "meal": "Chicken Sandwich & Fries",
           "options": [],
-          "date": "2026-12-07",
-          "date_label": "Dec 7"
+          "date": "2026-12-14",
+          "date_label": "Dec 14"
         },
         {
           "key": "tue",
           "day": "Tuesday",
-          "meal": "Chili & Cornbread",
+          "meal": "Chipotle Bowls",
           "options": [],
-          "date": "2026-12-08",
-          "date_label": "Dec 8"
+          "date": "2026-12-15",
+          "date_label": "Dec 15"
         },
         {
           "key": "wed",
           "day": "Wednesday",
-          "meal": "Grilled Chicken, Roasted Potatoes, & Green Beans",
+          "meal": "Hotdogs & Mac n Cheese",
           "options": [],
-          "date": "2026-12-09",
-          "date_label": "Dec 9"
+          "date": "2026-12-16",
+          "date_label": "Dec 16"
         },
         {
           "key": "thu",
           "day": "Thursday",
-          "meal": "Burgers & Tots",
+          "meal": "Pizza & Chips",
           "options": [
-            "Hamburger",
-            "Cheeseburger"
+            "Cheese",
+            "Pepperoni"
           ],
-          "date": "2026-12-10",
-          "date_label": "Dec 10"
-        },
-        {
-          "key": "fri",
-          "day": "Friday",
-          "meal": "Chicken Quesadillas & Spanish Rice",
-          "options": [],
-          "date": "2026-12-11",
-          "date_label": "Dec 11"
+          "date": "2026-12-17",
+          "date_label": "Dec 17"
         }
       ],
-      "no_school": []
+      "no_school": [
+        {
+          "day": "Friday",
+          "date": "2026-12-18",
+          "date_label": "Dec 18"
+        }
+      ]
     }
   ]
 }
