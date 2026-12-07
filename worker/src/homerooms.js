@@ -60,7 +60,7 @@ export function menuRows(menu, existing = []) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(w.week_start || ""))) continue;
     const days = new Map((w.days || []).map((d) => [d.key, mealText(d)]));
     const off = new Set((w.no_school || []).map((d) => String(d.day || "").slice(0, 3).toLowerCase()));
-    byWeek.set(w.week_start, DAYS.map((d) => days.get(d.toLowerCase()) || (off.has(d.toLowerCase()) ? "No school" : "")));
+    byWeek.set(w.week_start, DAYS.map((d) => days.get(d.toLowerCase()) || (off.has(d.toLowerCase()) ? "No hot lunch" : "")));
   }
   const max = MENU_LAST - MENU_FIRST + 1;
   return [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).slice(-max)
