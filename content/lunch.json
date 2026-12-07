@@ -1,34 +1,35 @@
 {
   "weeks": [
     {
-      "week_start": "2026-12-07",
+      "week_start": "2026-12-14",
       "menu": [
         {
           "day": "Monday",
-          "meal": "Chicken Tenders & Fries"
+          "meal": "Chicken Sandwich & Fries"
         },
         {
           "day": "Tuesday",
-          "meal": "Chili & Cornbread"
+          "meal": "Chipotle Bowls"
         },
         {
           "day": "Wednesday",
-          "meal": "Grilled Chicken, Roasted Potatoes, & Green Beans"
+          "meal": "Hotdogs & Mac n Cheese"
         },
         {
           "day": "Thursday",
-          "meal": "Burgers & Tots",
+          "meal": "Pizza & Chips",
           "options": [
-            "Hamburger",
-            "Cheeseburger"
+            "Cheese",
+            "Pepperoni"
           ]
         },
         {
-          "day": "Friday",
-          "meal": "Chicken Quesadillas & Spanish Rice"
+          "day": "Friday"
         }
       ],
-      "no_school": []
+      "no_school": [
+        "Friday"
+      ]
     }
   ],
   "price_regular": 8,
