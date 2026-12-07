@@ -203,11 +203,11 @@ def can_order_online(week):
     return bool(week["week_start"] and week["deadline"] and week["days"])
 
 def _no_school_line(week):
-    """"No school Friday, Oct 30." for the days the office marked off."""
+    """"No hot lunch Friday, Oct 30." for the days the office marked off (a day off or a school day without lunch)."""
     if not week["no_school"]:
         return ""
     names = [f'{d["day"]}, {d["date_label"]}' for d in week["no_school"]]
-    return f'<p class="lunch-off">No school {esc(" and ".join(names) if len(names) < 3 else "; ".join(names))}.</p>'
+    return f'<p class="lunch-off">No hot lunch {esc(" and ".join(names) if len(names) < 3 else "; ".join(names))}.</p>'
 
 def _menu_table(week):
     return '<table class="lunch"><tbody>' + "".join(

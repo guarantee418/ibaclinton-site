@@ -76,9 +76,9 @@ content:
                     label: Staff
                     type: number
           - name: no_school
-            label: No school on
+            label: No hot lunch on
             type: select
-            description: Pick any days there is no school this week, for example Friday for a day off. Those days show "No school" on the website, can't be ordered, and the week's dates shorten to match (Week of October 26 – 29). When a Friday is marked No school, the next week's usual deadline moves to Thursday by itself.
+            description: Pick any days with no hot lunch this week, for a day off or a school day without lunch. Those days show "No hot lunch" on the website, can't be ordered, and the week's dates shorten to match (Week of October 26 – 29). When a Friday is marked here, the next week's usual deadline moves to Thursday by itself.
             options:
               multiple: true
               values: [Monday, Tuesday, Wednesday, Thursday, Friday]
