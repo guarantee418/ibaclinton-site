@@ -1663,7 +1663,7 @@ test("homeroom menus: one row per week, choices joined, no-school days marked, p
   assert.deepEqual(rows, [
     ["=DATE(2026,10,19)", "Old", "", "", "", ""],
     ["=DATE(2026,10,26)", "Hotdogs & Chips", "", "", "Grilled Chicken", ""],
-    ["=DATE(2026,11,2)", "Tacos", "Cheese pizza / Pepperoni pizza", "", "", "No school"],
+    ["=DATE(2026,11,2)", "Tacos", "Cheese pizza / Pepperoni pizza", "", "", "No hot lunch"],
   ]);
   // an older menu.json with one week at the top level still works
   assert.equal(menuRows({ week_start: "2026-10-26", days: [{ key: "wed", meal: "Philly" }] })[0][3], "Philly");
