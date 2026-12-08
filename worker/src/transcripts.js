@@ -129,8 +129,8 @@ export function payment(q, env) {
   }
   return payUrl(env)
     ? [`Please pay the ${money(amount)} transcript fee online${payTotal(amount, env)}. In the "Request number and ` +
-      `student name" box, enter your request number and the student's name. We'll send the transcript once the ` +
-      "payment comes through."]
+      `student name" box, enter your request number and the student's name. We can't start on your request ` +
+      "until the fee is paid."]
     : [`There is a ${money(amount)} transcript fee. The school office will contact you to collect it, ` +
       "and we'll send the transcript once it is paid."];
 }
