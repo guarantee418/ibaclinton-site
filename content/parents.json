@@ -75,6 +75,12 @@
       "tag": "Login"
     },
     {
+      "title": "Pay Tuition Online",
+      "description": "Pay tuition and school charges by card or bank account.",
+      "section": "pay-tuition",
+      "tag": "Pay"
+    },
+    {
       "title": "Handbooks",
       "description": "Preschool, Elementary, and Jr & Sr High handbooks.",
       "section": "handbooks"
@@ -518,6 +524,23 @@
         "closed": false
       },
       "anchor": "feedback"
+    },
+    {
+      "title": "Pay Tuition Online",
+      "text": "<p>You can pay tuition and other school charges online with a debit or credit card or straight from your bank account (ACH). Payments are made in your Gradelink parent portal and are processed securely by PaySimple, the school's payment company.</p><ol><li>Log in to Gradelink with the button below.</li><li>Open your family's account balance (billing).</li><li>Choose to pay your balance or a different amount, then enter your card or bank account.</li></ol><p>You can also set up automatic monthly payments there. An online payment can take a few business days to show on your balance. Questions about your account? Call the office at <a href=\"tel:3018561616\">(301) 856-1616</a> or email <a href=\"mailto:iba@ibcministries.org\">iba@ibcministries.org</a>.</p>",
+      "links": [
+        {
+          "title": "Log in to Gradelink to pay",
+          "url": "https://secure.gradelink.com/lkg/Gradelink.xml"
+        }
+      ],
+      "show_lunch": false,
+      "show_absence": false,
+      "show_feedback": false,
+      "form": {
+        "closed": false
+      },
+      "anchor": "pay-tuition"
     },
     {
       "title": "Gradelink",
