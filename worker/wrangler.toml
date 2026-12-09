@@ -48,7 +48,7 @@ TRANSCRIPT_PAY_TOTAL = "10.30"
 # NORTH_API_KEY secret is set (repo secret, copied by the deploy). The checkout "IBA Transcript Fee" on
 # developer.north.com (account ggreene@ibaministries.org) is in Draft mode = North's sandbox: test cards, no real money.
 # Going live: North publishes it with the school's merchant account; then put the live Profile ID here.
-TRANSCRIPT_CARD = "off"
+TRANSCRIPT_CARD = "on"
 NORTH_CHECKOUT_ID = "d27ea03b-a131-497f-abb0-18d8b0c96b2f"
 NORTH_PROFILE_ID = "62c4804d-f3f4-46f6-a15a-023da89d2374"
 # Who hears about each Request Info inquiry (src/inquiries.js); comma-separated.
