@@ -1,540 +1,708 @@
 {
-  "hero": {
-    "script": "Welcome to",
-    "title": "The Kings' Corner",
-    "text": "Your family's hub for everything happening at IBA: calendars, handbooks, lunch orders, conferences, and more.",
-    "button_text": "Log in to Gradelink",
-    "button_url": "https://secure.gradelink.com/lkg/Gradelink.xml"
+ "hero": {
+  "script": "Welcome to",
+  "title": "The Kings' Corner",
+  "text": "Your family's hub for everything happening at IBA: calendars, handbooks, lunch orders, conferences, and more.",
+  "button_text": "Log in to Gradelink",
+  "button_url": "https://secure.gradelink.com/lkg/Gradelink.xml"
+ },
+ "announcements": [
+  {
+   "script": "Every week",
+   "title": "Hot Lunch",
+   "when": "Orders close Friday at 9:00 AM",
+   "text": "See this week's menu and order hot lunch for next week right here on The Kings Corner.",
+   "button_text": "Order lunch",
+   "button_url": "hot-lunch",
+   "hidden": false
   },
-  "announcements": [
+  {
+   "script": "All-school Christmas Play",
+   "title": "We Knead a Little Christmas",
+   "when": "December 7 at 6:00 PM",
+   "graphic": "/files/christmas-play.png",
+   "hidden": false
+  },
+  {
+   "script": "Fundraiser",
+   "title": "Christmas Market",
+   "when": "December 7 - before & after the play",
+   "text": "Many items available for purchase: home decor, crafts, ornaments, baked goods, homemade soaps",
+   "graphic": "/files/christmas-market.png",
+   "hidden": false
+  },
+  {
+   "script": "7th-12th Grade",
+   "title": "Semester Exams",
+   "when": "December 14-17",
+   "graphic": "/files/exams.png",
+   "hidden": false
+  },
+  {
+   "script": "All Grades",
+   "title": "Classroom Christmas Parties",
+   "when": "Friday, December 18",
+   "text": "NOON DISMISSAL - NO LATE STAY",
+   "graphic": "/files/christmas-parties.png",
+   "hidden": false
+  },
+  {
+   "script": "Christmas Break",
+   "title": "NO SCHOOL",
+   "when": "December 21 - January 4",
+   "text": "\"For unto you is born this day in the city of David a Saviour, which is Christ the Lord.\" Luke 2:11",
+   "graphic": "/files/christmas-break-1.png",
+   "hidden": false
+  }
+ ],
+ "tiles_script": "Inside the Corner",
+ "tiles_heading": "Find what you need",
+ "tiles": [
+  {
+   "title": "Kings Calendar",
+   "description": "The 2026–2027 IBA & Stepping Stones school calendar.",
+   "section": "calendars"
+  },
+  {
+   "title": "Meet the Teacher",
+   "description": "Sign up for a 15-minute conference on November 16.",
+   "section": "conferences"
+  },
+  {
+   "title": "Gradelink",
+   "description": "Grades, assignments, due dates, and teacher files.",
+   "section": "gradelink",
+   "tag": "Login"
+  },
+  {
+   "title": "Handbooks",
+   "description": "Preschool, Elementary, and Jr & Sr High handbooks.",
+   "section": "handbooks"
+  },
+  {
+   "title": "Hot Lunch",
+   "description": "Hot lunch menu, pricing, and order deadlines.",
+   "section": "hot-lunch"
+  },
+  {
+   "title": "Lunch Room Parties",
+   "description": "Plan a birthday or class party at lunch. Visitors check in at the office.",
+   "section": "parties"
+  },
+  {
+   "title": "Report an Absence",
+   "description": "Give teachers advance notice so students stay on track.",
+   "section": "absence"
+  },
+  {
+   "title": "Early Pick-up & Late Drop-off",
+   "description": "Tell the office ahead of time when your child will leave early or arrive late.",
+   "section": "early-late"
+  },
+  {
+   "title": "Kings Athletics",
+   "description": "Team schedules for 6th–12th and elementary intramurals.",
+   "section": "athletics"
+  },
+  {
+   "title": "Fine Arts",
+   "description": "Event categories and rules for grades 4–12.",
+   "section": "fine-arts"
+  },
+  {
+   "title": "Spirit Days",
+   "description": "Spirit Day calendars for the Academy and Preschool.",
+   "section": "spirit-days"
+  },
+  {
+   "title": "Supply Lists",
+   "description": "What to bring for the school year.",
+   "section": "supply-lists"
+  },
+  {
+   "title": "Family and Student Referral",
+   "description": "Pastoral and administrator's referral for new enrollees. ",
+   "section": "refer"
+  },
+  {
+   "title": "Feedback for Administration",
+   "description": "Share a question, concern, suggestion, or word of thanks.",
+   "section": "feedback"
+  },
+  {
+   "title": "Drop-off & Pickup",
+   "description": "Campus traffic patterns for Preschool and Academy.",
+   "section": "traffic"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Parent-Teacher Conferences",
+   "text": "Sign up for a 15-minute conference with your child’s teacher on Monday, November 16, between 9:00 AM and 1:00 PM. Families in 7th through 12th grade meet with all three high school teachers together.",
+   "links": [
     {
-      "script": "Every week",
-      "title": "Hot Lunch",
-      "when": "Orders close Friday at 9:00 AM",
-      "text": "See this week's menu and order hot lunch for next week right here on The Kings Corner.",
-      "button_text": "Order lunch",
-      "button_url": "hot-lunch",
-      "hidden": false
-    },
-    {
-      "script": "All-school Christmas Play",
-      "title": "We Knead a Little Christmas",
-      "when": "December 7 at 6:00 PM",
-      "graphic": "/files/christmas-play.png",
-      "hidden": false
-    },
-    {
-      "script": "Fundraiser",
-      "title": "Christmas Market",
-      "when": "December 7 - before & after the play",
-      "text": "Many items available for purchase: home decor, crafts, ornaments, baked goods, homemade soaps",
-      "graphic": "/files/christmas-market.png",
-      "hidden": false
-    },
-    {
-      "script": "7th-12th Grade",
-      "title": "Semester Exams",
-      "when": "December 14-17",
-      "graphic": "/files/exams.png",
-      "hidden": false
-    },
-    {
-      "script": "All Grades",
-      "title": "Classroom Christmas Parties",
-      "when": "Friday, December 18",
-      "text": "NOON DISMISSAL - NO LATE STAY",
-      "graphic": "/files/christmas-parties.png",
-      "hidden": false
-    },
-    {
-      "script": "Christmas Break",
-      "title": "NO SCHOOL",
-      "when": "December 21 - January 4",
-      "text": "\"For unto you is born this day in the city of David a Saviour, which is Christ the Lord.\" Luke 2:11",
-      "graphic": "/files/christmas-break-1.png",
-      "hidden": false
+     "title": "Sign up for a conference",
+     "url": "https://ibaclinton.com/conferences/"
     }
-  ],
-  "tiles_script": "Inside the Corner",
-  "tiles_heading": "Find what you need",
-  "tiles": [
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "conferences"
+  },
+  {
+   "title": "Calendars",
+   "text": "Our school calendar is designed to balance academic rigor with well-deserved breaks, providing students and educators with optimal learning opportunities.",
+   "links": [
     {
-      "title": "Kings Calendar",
-      "description": "The 2026–2027 IBA & Stepping Stones school calendar.",
-      "section": "calendars"
-    },
-    {
-      "title": "Meet the Teacher",
-      "description": "Sign up for a 15-minute conference on November 16.",
-      "section": "conferences"
-    },
-    {
-      "title": "Gradelink",
-      "description": "Grades, assignments, due dates, and teacher files.",
-      "section": "gradelink",
-      "tag": "Login"
-    },
-    {
-      "title": "Handbooks",
-      "description": "Preschool, Elementary, and Jr & Sr High handbooks.",
-      "section": "handbooks"
-    },
-    {
-      "title": "Hot Lunch",
-      "description": "Hot lunch menu, pricing, and order deadlines.",
-      "section": "hot-lunch"
-    },
-    {
-      "title": "Report an Absence",
-      "description": "Give teachers advance notice so students stay on track.",
-      "section": "absence"
-    },
-    {
-      "title": "Kings Athletics",
-      "description": "Team schedules for 6th–12th and elementary intramurals.",
-      "section": "athletics"
-    },
-    {
-      "title": "Fine Arts",
-      "description": "Event categories and rules for grades 4–12.",
-      "section": "fine-arts"
-    },
-    {
-      "title": "Spirit Days",
-      "description": "Spirit Day calendars for the Academy and Preschool.",
-      "section": "spirit-days"
-    },
-    {
-      "title": "Supply Lists",
-      "description": "What to bring for the school year.",
-      "section": "supply-lists"
-    },
-    {
-      "title": "Family and Student Referral",
-      "description": "Pastoral and administrator's referral for new enrollees. ",
-      "section": "refer"
-    },
-    {
-      "title": "Feedback for Administration",
-      "description": "Share a question, concern, suggestion, or word of thanks.",
-      "section": "feedback"
-    },
-    {
-      "title": "Drop-off & Pickup",
-      "description": "Campus traffic patterns for Preschool and Academy.",
-      "section": "traffic"
+     "title": "IBA & Stepping Stones Calendar 2026-2027",
+     "file": "/files/iba-calendar-2026-2027.pdf"
     }
-  ],
-  "sections": [
-    {
-      "title": "Parent-Teacher Conferences",
-      "text": "Sign up for a 15-minute conference with your child’s teacher on Monday, November 16, between 9:00 AM and 1:00 PM. Families in 7th through 12th grade meet with all three high school teachers together.",
-      "links": [
-        {
-          "title": "Sign up for a conference",
-          "url": "https://ibaclinton.com/conferences/"
-        }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "calendars"
+  },
+  {
+   "title": "Report Student Absence",
+   "text": "Advance notice of your student’s absence for appointments, family events, illness, etc. helps teachers prepare and keep students on track. Fill out the form below; the school office and your child’s homeroom teacher will be told, and you’ll get a confirmation email.",
+   "show_lunch": false,
+   "show_absence": true,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "absence"
+  },
+  {
+   "title": "Early Pick-up & Late Drop-off",
+   "text": "<p>Picking your child up early or bringing them in late? Let the office know ahead of time with the form below. You'll get an email with a copy of your request.</p><p><strong>When you arrive, please come to the office first.</strong> For a change on the same day, please also call the office at (301) 856-1616.</p>",
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "name": "Early Pickup & Late Dropoff",
+    "button": "Send my request",
+    "closed": false,
+    "questions": [
+     {
+      "label": "Early pick-up or late drop-off?",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Early pick-up",
+       "Late drop-off"
       ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "conferences"
-    },
-    {
-      "title": "Calendars",
-      "text": "Our school calendar is designed to balance academic rigor with well-deserved breaks, providing students and educators with optimal learning opportunities.",
-      "links": [
-        {
-          "title": "IBA & Stepping Stones Calendar 2026-2027",
-          "file": "/files/iba-calendar-2026-2027.pdf"
-        }
+      "required": true
+     },
+     {
+      "label": "Student's name",
+      "type": "Short answer",
+      "required": true,
+      "help": "More than one child? List each name."
+     },
+     {
+      "label": "Grade",
+      "type": "Short answer",
+      "required": true,
+      "help": "For example: 3rd, or 3rd and 5th."
+     },
+     {
+      "label": "Date",
+      "type": "Date",
+      "required": true
+     },
+     {
+      "label": "Time",
+      "type": "Short answer",
+      "required": true,
+      "help": "For example: 1:30 PM."
+     },
+     {
+      "label": "Reason",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Medical or dental appointment",
+       "Illness",
+       "Family matter",
+       "Travel",
+       "Other"
       ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "calendars"
-    },
+      "required": true
+     },
+     {
+      "label": "Who is picking up?",
+      "type": "Short answer",
+      "required": false,
+      "help": "Early pick-up only: the adult who will come for your child, if not you."
+     },
+     {
+      "label": "Your phone number",
+      "type": "Phone",
+      "required": true
+     },
+     {
+      "label": "Anything else we should know?",
+      "type": "Long answer",
+      "required": false
+     }
+    ]
+   },
+   "anchor": "early-late"
+  },
+  {
+   "title": "Student Handbooks",
+   "links": [
     {
-      "title": "Report Student Absence",
-      "text": "Advance notice of your student’s absence for appointments, family events, illness, etc. helps teachers prepare and keep students on track. Fill out the form below; the school office and your child’s homeroom teacher will be told, and you’ll get a confirmation email.",
-      "show_lunch": false,
-      "show_absence": true,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "absence"
-    },
-    {
-      "title": "Student Handbooks",
-      "links": [
-        {
-          "title": "Preschool - 12th Grade Handbook",
-          "file": "/files/iba-unified-student-handbook-2026-2027.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "handbooks"
-    },
-    {
-      "title": "Athletics",
-      "text": "6th–12th graders and elementary students who are participating in our sports programs will find practice and game schedules for each season below:",
-      "links": [
-        {
-          "title": "2026-2027 Boys Basketball Practice Schedule",
-          "file": "/files/2026-27-basketball-practice-schedule.pdf"
-        },
-        {
-          "title": "2026-2027 Boys Basketball Game Schedule",
-          "file": "/files/2026-27-basketball-game-schedule.pdf"
-        },
-        {
-          "title": "2nd-6th Grade Soccer Intramurals",
-          "file": "/files/intramuralsoccer2026playoffs.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "athletics"
-    },
-    {
-      "title": "Hot Lunch",
-      "show_lunch": true,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "hot-lunch"
-    },
-    {
-      "title": "Spirit Days",
-      "text": "Throughout the year, we have Spirit Days when students and staff have the opportunity to show off their school spirit!",
-      "links": [
-        {
-          "title": "Spirit Days Calendar 2026-2027",
-          "file": "/files/spirit-days-2026-2027.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "spirit-days"
-    },
-    {
-      "title": "Supply Lists",
-      "text": "**Academy:** For the IBA supplies, we now charge a $50 school supply fee which covers everything except a backpack, lunchbox, water bottle and King James Bible.",
-      "links": [
-        {
-          "title": "Preschool Supply List",
-          "file": "files/Preschool-Supply-List-2024.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "supply-lists"
-    },
-    {
-      "title": "Fine Arts",
-      "text": "Every year our students from fourth grade to twelfth grade participate in Fine Arts. We are part of an association of Christian schools. We compete against each other in Regional and State competitions. These are competitions our students look forward to participating in every year. Details for the event categories are below:",
-      "links": [
-        {
-          "title": "Art",
-          "file": "files/Art.pdf"
-        },
-        {
-          "title": "Bible Memory",
-          "file": "files/Bible-Memory-Rules.pdf"
-        },
-        {
-          "title": "Essay Writing",
-          "file": "files/Essay-Writing.pdf"
-        },
-        {
-          "title": "Graphic Design",
-          "file": "files/Graphic-Design.pdf"
-        },
-        {
-          "title": "Handiwork",
-          "file": "files/Handiwork.pdf"
-        },
-        {
-          "title": "History Project",
-          "file": "files/History-Project.pdf"
-        },
-        {
-          "title": "Music",
-          "file": "files/Music.pdf"
-        },
-        {
-          "title": "Poetry Writing",
-          "file": "files/Poetry-Writing.pdf"
-        },
-        {
-          "title": "Science Experiment",
-          "file": "files/Science-Experiment.pdf"
-        },
-        {
-          "title": "Science Research Project",
-          "file": "files/Science-Research-Project.pdf"
-        },
-        {
-          "title": "Speech",
-          "file": "files/Speech.pdf"
-        },
-        {
-          "title": "Spelling 4th–6th Grade",
-          "file": "files/Spelling-4th-6th-Grade.pdf"
-        },
-        {
-          "title": "Spelling 7th–12th Grade",
-          "file": "files/Spelling-7th-12th-Grade.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "fine-arts"
-    },
-    {
-      "title": "Traffic Patterns",
-      "text": "To optimize student pickup and dropoff times, we have instituted the following traffic patterns for the Preschool and Academy.",
-      "links": [
-        {
-          "title": "Traffic Patterns",
-          "file": "files/Traffic-Patterns.pdf"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "traffic"
-    },
-    {
-      "title": "Family and Student Referral ",
-      "text": "This *required* online referral form is designed for pastors, school administrators, and authorized staff to formally recommend a student for admission to IBA. It ensures that all necessary information about the student, the referral source, and the reason for referral is collected in a consistent, secure, and efficient manner.",
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "name": "Student Referral",
-        "button": "Send my recommendation",
-        "closed": false,
-        "questions": [
-          {
-            "label": "Your phone number",
-            "type": "Phone",
-            "required": true
-          },
-          {
-            "label": "Your school or church",
-            "type": "Short answer",
-            "required": true
-          },
-          {
-            "label": "Your position",
-            "type": "Short answer",
-            "required": true,
-            "help": "For example: Pastor, Teacher, Principal, Youth Leader."
-          },
-          {
-            "label": "Student's name",
-            "type": "Short answer",
-            "required": true
-          },
-          {
-            "label": "Is this student currently attending your school or church?",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Yes",
-              "No"
-            ],
-            "required": true
-          },
-          {
-            "label": "If not, what years did they attend?",
-            "type": "Short answer",
-            "required": false,
-            "help": "For example: 2021-2024."
-          },
-          {
-            "label": "How do you know this family?",
-            "type": "Short answer",
-            "required": true,
-            "help": "For example: neighbor, church, co-worker, sports team."
-          },
-          {
-            "label": "The student is respectful to adults.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student gets along well with other children.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student works hard in school.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student follows rules and instructions.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student would be a good influence on classmates.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student attends church regularly.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "The student's family values a Christian education.",
-            "type": "Dropdown (pick one)",
-            "choices": [
-              "Strongly disagree",
-              "Disagree",
-              "N/A",
-              "Agree",
-              "Strongly agree"
-            ],
-            "required": true
-          },
-          {
-            "label": "Tell us about the student's family.",
-            "type": "Long answer",
-            "required": false,
-            "help": "For example: parents, brothers and sisters, church, what matters to them."
-          },
-          {
-            "label": "How would you describe the student's character?",
-            "type": "Long answer",
-            "required": true,
-            "help": "For example: kind, respectful, a hard worker, a leader."
-          },
-          {
-            "label": "What are the student's interests or strengths?",
-            "type": "Long answer",
-            "required": false,
-            "help": "Sports, music, art, reading, math, etc."
-          },
-          {
-            "label": "Why do you think IBA would be a good fit for this student?",
-            "type": "Long answer",
-            "required": true
-          },
-          {
-            "label": "Anything else we should know?",
-            "type": "Long answer",
-            "required": false,
-            "help": "Interests, sports, siblings, special needs, timing, etc."
-          }
-        ]
-      },
-      "anchor": "refer"
-    },
-    {
-      "title": "Feedback for Administration",
-      "text": "We value good communication between parents and the school as we work together for our students. Use this form to share a question, concern, suggestion or word of thanks with the administration.",
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": true,
-      "form": {
-        "closed": false
-      },
-      "anchor": "feedback"
-    },
-    {
-      "title": "Gradelink",
-      "text": "Gradelink makes it simple to maintain parent and school communication. The parent portal provides access to academic progress, making it easy to view class and assignment grades, due dates, upcoming homework, and more.\n\nParents and students can download file attachments posted by the teacher, including worksheets, permission slips, study guides, and the class syllabus.",
-      "links": [
-        {
-          "title": "Log in to Gradelink",
-          "url": "https://secure.gradelink.com/lkg/Gradelink.xml"
-        }
-      ],
-      "show_lunch": false,
-      "show_absence": false,
-      "show_feedback": false,
-      "form": {
-        "closed": false
-      },
-      "anchor": "gradelink"
+     "title": "Preschool - 12th Grade Handbook",
+     "file": "/files/iba-unified-student-handbook-2026-2027.pdf"
     }
-  ]
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "handbooks"
+  },
+  {
+   "title": "Athletics",
+   "text": "6th–12th graders and elementary students who are participating in our sports programs will find practice and game schedules for each season below:",
+   "links": [
+    {
+     "title": "2026-2027 Boys Basketball Practice Schedule",
+     "file": "/files/2026-27-basketball-practice-schedule.pdf"
+    },
+    {
+     "title": "2026-2027 Boys Basketball Game Schedule",
+     "file": "/files/2026-27-basketball-game-schedule.pdf"
+    },
+    {
+     "title": "2nd-6th Grade Soccer Intramurals",
+     "file": "/files/intramuralsoccer2026playoffs.pdf"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "athletics"
+  },
+  {
+   "title": "Hot Lunch",
+   "show_lunch": true,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "hot-lunch"
+  },
+  {
+   "title": "Lunch Room Parties",
+   "text": "<p>Would you like to celebrate a birthday or special occasion with your child's class at lunch? Tell us your plans with the form below, and the office will contact you to confirm the date.</p><p><strong>On the day of the party, every visiting adult must stop by the office to check in as a visitor before going to the lunch room.</strong></p>",
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "name": "Lunch Room Party",
+    "button": "Send my party plans",
+    "closed": false,
+    "questions": [
+     {
+      "label": "Student's name",
+      "type": "Short answer",
+      "required": true
+     },
+     {
+      "label": "Grade",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "K3",
+       "K4",
+       "K5",
+       "1st",
+       "2nd",
+       "3rd",
+       "4th",
+       "5th",
+       "6th",
+       "7th",
+       "8th",
+       "9th",
+       "10th",
+       "11th",
+       "12th"
+      ],
+      "required": true
+     },
+     {
+      "label": "Occasion",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Birthday",
+       "Class celebration",
+       "Other"
+      ],
+      "required": true
+     },
+     {
+      "label": "Date you would like",
+      "type": "Date",
+      "required": true
+     },
+     {
+      "label": "Second choice date",
+      "type": "Date",
+      "required": false
+     },
+     {
+      "label": "How many adults are coming?",
+      "type": "Number",
+      "required": true
+     },
+     {
+      "label": "What will you bring?",
+      "type": "Long answer",
+      "required": true,
+      "help": "Food, drinks, plates, decorations, etc."
+     },
+     {
+      "label": "Your phone number",
+      "type": "Phone",
+      "required": true
+     },
+     {
+      "label": "I understand that every visiting adult must check in at the office as a visitor before going to the lunch room.",
+      "type": "Yes/No box",
+      "required": true
+     }
+    ]
+   },
+   "anchor": "parties"
+  },
+  {
+   "title": "Spirit Days",
+   "text": "Throughout the year, we have Spirit Days when students and staff have the opportunity to show off their school spirit!",
+   "links": [
+    {
+     "title": "Spirit Days Calendar 2026-2027",
+     "file": "/files/spirit-days-2026-2027.pdf"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "spirit-days"
+  },
+  {
+   "title": "Supply Lists",
+   "text": "**Academy:** For the IBA supplies, we now charge a $50 school supply fee which covers everything except a backpack, lunchbox, water bottle and King James Bible.",
+   "links": [
+    {
+     "title": "Preschool Supply List",
+     "file": "files/Preschool-Supply-List-2024.pdf"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "supply-lists"
+  },
+  {
+   "title": "Fine Arts",
+   "text": "Every year our students from fourth grade to twelfth grade participate in Fine Arts. We are part of an association of Christian schools. We compete against each other in Regional and State competitions. These are competitions our students look forward to participating in every year. Details for the event categories are below:",
+   "links": [
+    {
+     "title": "Art",
+     "file": "files/Art.pdf"
+    },
+    {
+     "title": "Bible Memory",
+     "file": "files/Bible-Memory-Rules.pdf"
+    },
+    {
+     "title": "Essay Writing",
+     "file": "files/Essay-Writing.pdf"
+    },
+    {
+     "title": "Graphic Design",
+     "file": "files/Graphic-Design.pdf"
+    },
+    {
+     "title": "Handiwork",
+     "file": "files/Handiwork.pdf"
+    },
+    {
+     "title": "History Project",
+     "file": "files/History-Project.pdf"
+    },
+    {
+     "title": "Music",
+     "file": "files/Music.pdf"
+    },
+    {
+     "title": "Poetry Writing",
+     "file": "files/Poetry-Writing.pdf"
+    },
+    {
+     "title": "Science Experiment",
+     "file": "files/Science-Experiment.pdf"
+    },
+    {
+     "title": "Science Research Project",
+     "file": "files/Science-Research-Project.pdf"
+    },
+    {
+     "title": "Speech",
+     "file": "files/Speech.pdf"
+    },
+    {
+     "title": "Spelling 4th–6th Grade",
+     "file": "files/Spelling-4th-6th-Grade.pdf"
+    },
+    {
+     "title": "Spelling 7th–12th Grade",
+     "file": "files/Spelling-7th-12th-Grade.pdf"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "fine-arts"
+  },
+  {
+   "title": "Traffic Patterns",
+   "text": "To optimize student pickup and dropoff times, we have instituted the following traffic patterns for the Preschool and Academy.",
+   "links": [
+    {
+     "title": "Traffic Patterns",
+     "file": "files/Traffic-Patterns.pdf"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "traffic"
+  },
+  {
+   "title": "Family and Student Referral ",
+   "text": "This *required* online referral form is designed for pastors, school administrators, and authorized staff to formally recommend a student for admission to IBA. It ensures that all necessary information about the student, the referral source, and the reason for referral is collected in a consistent, secure, and efficient manner.",
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "name": "Student Referral",
+    "button": "Send my recommendation",
+    "closed": false,
+    "questions": [
+     {
+      "label": "Your phone number",
+      "type": "Phone",
+      "required": true
+     },
+     {
+      "label": "Your school or church",
+      "type": "Short answer",
+      "required": true
+     },
+     {
+      "label": "Your position",
+      "type": "Short answer",
+      "required": true,
+      "help": "For example: Pastor, Teacher, Principal, Youth Leader."
+     },
+     {
+      "label": "Student's name",
+      "type": "Short answer",
+      "required": true
+     },
+     {
+      "label": "Is this student currently attending your school or church?",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Yes",
+       "No"
+      ],
+      "required": true
+     },
+     {
+      "label": "If not, what years did they attend?",
+      "type": "Short answer",
+      "required": false,
+      "help": "For example: 2021-2024."
+     },
+     {
+      "label": "How do you know this family?",
+      "type": "Short answer",
+      "required": true,
+      "help": "For example: neighbor, church, co-worker, sports team."
+     },
+     {
+      "label": "The student is respectful to adults.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student gets along well with other children.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student works hard in school.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student follows rules and instructions.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student would be a good influence on classmates.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student attends church regularly.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "The student's family values a Christian education.",
+      "type": "Dropdown (pick one)",
+      "choices": [
+       "Strongly disagree",
+       "Disagree",
+       "N/A",
+       "Agree",
+       "Strongly agree"
+      ],
+      "required": true
+     },
+     {
+      "label": "Tell us about the student's family.",
+      "type": "Long answer",
+      "required": false,
+      "help": "For example: parents, brothers and sisters, church, what matters to them."
+     },
+     {
+      "label": "How would you describe the student's character?",
+      "type": "Long answer",
+      "required": true,
+      "help": "For example: kind, respectful, a hard worker, a leader."
+     },
+     {
+      "label": "What are the student's interests or strengths?",
+      "type": "Long answer",
+      "required": false,
+      "help": "Sports, music, art, reading, math, etc."
+     },
+     {
+      "label": "Why do you think IBA would be a good fit for this student?",
+      "type": "Long answer",
+      "required": true
+     },
+     {
+      "label": "Anything else we should know?",
+      "type": "Long answer",
+      "required": false,
+      "help": "Interests, sports, siblings, special needs, timing, etc."
+     }
+    ]
+   },
+   "anchor": "refer"
+  },
+  {
+   "title": "Feedback for Administration",
+   "text": "We value good communication between parents and the school as we work together for our students. Use this form to share a question, concern, suggestion or word of thanks with the administration.",
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": true,
+   "form": {
+    "closed": false
+   },
+   "anchor": "feedback"
+  },
+  {
+   "title": "Gradelink",
+   "text": "Gradelink makes it simple to maintain parent and school communication. The parent portal provides access to academic progress, making it easy to view class and assignment grades, due dates, upcoming homework, and more.\n\nParents and students can download file attachments posted by the teacher, including worksheets, permission slips, study guides, and the class syllabus.",
+   "links": [
+    {
+     "title": "Log in to Gradelink",
+     "url": "https://secure.gradelink.com/lkg/Gradelink.xml"
+    }
+   ],
+   "show_lunch": false,
+   "show_absence": false,
+   "show_feedback": false,
+   "form": {
+    "closed": false
+   },
+   "anchor": "gradelink"
+  }
+ ]
 }

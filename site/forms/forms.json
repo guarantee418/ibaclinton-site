@@ -1,6 +1,217 @@
 {
   "forms": [
     {
+      "id": "early-pickup-late-dropoff",
+      "name": "Early Pickup & Late Dropoff",
+      "sheet": "Early Pickup & Late Dropoff",
+      "table": "Form_EarlyPickupLateDropoff",
+      "version": "81e09f5d47",
+      "closed": false,
+      "questions": [
+        {
+          "key": "q1",
+          "label": "Early pick-up or late drop-off?",
+          "text": "Early pick-up or late drop-off?",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "Early pick-up",
+            "Late drop-off"
+          ],
+          "help": ""
+        },
+        {
+          "key": "q2",
+          "label": "Student's name",
+          "text": "Student's name",
+          "type": "short",
+          "required": true,
+          "choices": [],
+          "help": "More than one child? List each name."
+        },
+        {
+          "key": "q3",
+          "label": "Grade",
+          "text": "Grade",
+          "type": "short",
+          "required": true,
+          "choices": [],
+          "help": "For example: 3rd, or 3rd and 5th."
+        },
+        {
+          "key": "q4",
+          "label": "Date",
+          "text": "Date",
+          "type": "date",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q5",
+          "label": "Time",
+          "text": "Time",
+          "type": "short",
+          "required": true,
+          "choices": [],
+          "help": "For example: 1:30 PM."
+        },
+        {
+          "key": "q6",
+          "label": "Reason",
+          "text": "Reason",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "Medical or dental appointment",
+            "Illness",
+            "Family matter",
+            "Travel",
+            "Other"
+          ],
+          "help": ""
+        },
+        {
+          "key": "q7",
+          "label": "Who is picking up?",
+          "text": "Who is picking up?",
+          "type": "short",
+          "required": false,
+          "choices": [],
+          "help": "Early pick-up only: the adult who will come for your child, if not you."
+        },
+        {
+          "key": "q8",
+          "label": "Your phone number",
+          "text": "Your phone number",
+          "type": "phone",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q9",
+          "label": "Anything else we should know?",
+          "text": "Anything else we should know?",
+          "type": "long",
+          "required": false,
+          "choices": [],
+          "help": ""
+        }
+      ]
+    },
+    {
+      "id": "lunch-room-party",
+      "name": "Lunch Room Party",
+      "sheet": "Lunch Room Party",
+      "table": "Form_LunchRoomParty",
+      "version": "e24f5f2163",
+      "closed": false,
+      "questions": [
+        {
+          "key": "q1",
+          "label": "Student's name",
+          "text": "Student's name",
+          "type": "short",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q2",
+          "label": "Grade",
+          "text": "Grade",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "K3",
+            "K4",
+            "K5",
+            "1st",
+            "2nd",
+            "3rd",
+            "4th",
+            "5th",
+            "6th",
+            "7th",
+            "8th",
+            "9th",
+            "10th",
+            "11th",
+            "12th"
+          ],
+          "help": ""
+        },
+        {
+          "key": "q3",
+          "label": "Occasion",
+          "text": "Occasion",
+          "type": "choice",
+          "required": true,
+          "choices": [
+            "Birthday",
+            "Class celebration",
+            "Other"
+          ],
+          "help": ""
+        },
+        {
+          "key": "q4",
+          "label": "Date you would like",
+          "text": "Date you would like",
+          "type": "date",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q5",
+          "label": "Second choice date",
+          "text": "Second choice date",
+          "type": "date",
+          "required": false,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q6",
+          "label": "How many adults are coming?",
+          "text": "How many adults are coming?",
+          "type": "number",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q7",
+          "label": "What will you bring?",
+          "text": "What will you bring?",
+          "type": "long",
+          "required": true,
+          "choices": [],
+          "help": "Food, drinks, plates, decorations, etc."
+        },
+        {
+          "key": "q8",
+          "label": "Your phone number",
+          "text": "Your phone number",
+          "type": "phone",
+          "required": true,
+          "choices": [],
+          "help": ""
+        },
+        {
+          "key": "q9",
+          "label": "I understand that every visiting adult must check in at the office as a visitor ",
+          "text": "I understand that every visiting adult must check in at the office as a visitor ",
+          "type": "check",
+          "required": true,
+          "choices": [],
+          "help": ""
+        }
+      ]
+    },
+    {
       "id": "student-referral",
       "name": "Student Referral",
       "sheet": "Student Referral",
