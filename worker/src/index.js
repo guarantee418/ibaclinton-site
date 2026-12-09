@@ -21,6 +21,7 @@
 //                   the hidden, password-protected Teacher Portal (src/teachers.js); its content and files are
 //                   read from a private repo, and its forms are saved and emailed like /form
 //   GET  /transcripts  the transcript fees and the payment link (no names)
+//   POST /transcript/checkout  checks an alumni request and opens a North card-payment session (when card pay is on)
 //   POST /transcript   a transcript request (src/transcripts.js): added to the Transcripts tab of the office
 //                   workbook, emailed to the requester and the office
 //   GET  /health    {"ok":true,"connected":true|false}
@@ -65,8 +66,8 @@ import { approvalMail, approvalsFor, confirmationMail as formMail, deleteTestRes
   noticeRecipients, responseRow, rewriteNotes, saveResponse, validateResponse } from "./forms.js";
 import { file as teacherFile, loadPortal as loadTeacherPortal, login as teacherLogin, portalPage as teacherPortal,
   signedIn as teacherSignedIn } from "./teachers.js";
-import { TABLE as TRANSCRIPT_TABLE, deleteTestRequest, ensureTranscriptTab, officeMail as transcriptOfficeMail, requestRow,
-  requesterMail, settings as transcriptSettings, validateRequest } from "./transcripts.js";
+import { TABLE as TRANSCRIPT_TABLE, cardAmount, checkPayment, deleteTestRequest, ensureTranscriptTab, needsCard, openCheckout,
+  officeMail as transcriptOfficeMail, requestRow, requesterMail, settings as transcriptSettings, validateRequest } from "./transcripts.js";
 import { BOARDS as MONDAY_BOARDS, addFormToMonday, addToMonday, deleteFormItem, deleteFromMonday, setupMonday } from "./monday.js";
 import { STEPS as ORGANIZE_STEPS, deleteEmptyTab, inspect as inspectWorkbook, organize as organizeWorkbook } from "./guide.js";
 import { TOTAL_FORMULA, fixTotals, checkHomerooms, ensureTabs, fillTeacherEmails, weekCounts, homeroomMails, homeroomMenus, mondayToSend, readTeachers,
@@ -112,6 +113,7 @@ export default {
       }
       if (url.pathname === "/transcripts" && request.method === "GET") return transcripts(env, cors);
       if (url.pathname === "/transcript" && request.method === "POST") return await transcript(request, env, cors, ctx);
+      if (url.pathname === "/transcript/checkout" && request.method === "POST") return await transcriptCheckout(request, env, cors);
       if (url.pathname === "/admin" && request.method === "POST") return await admin(request, env);
       return json({ ok: false, error: "Not found" }, 404, cors);
     } catch (err) {
@@ -919,26 +921,77 @@ async function transcript(request, env, cors, ctx) {
   const checked = validateRequest(body, Date.now());
   if (checked.error) return json({ ok: false, error: checked.error }, 400, cors);
   const q = checked.request;
+
+  // Alumni who pay by card: the request is saved only once North says the payment went through.
+  let paid = null, paidKey = "";
+  if (needsCard(q, env)) {
+    const p = await checkPayment(env, body.pay_token);
+    if (p.error) {
+      console.error("transcript payment check", p.error);
+      return json({ ok: false, error: "We couldn't confirm your payment. Please try again or call the office." }, 402, cors);
+    }
+    if (!p.paid) return json({ ok: false, error: "Your payment didn't go through. Please check the card details and try again." }, 402, cors);
+    if (!(Math.abs(p.amount - cardAmount(env)) < 0.005)) {
+      console.error("transcript payment amount", p.amount);
+      return json({ ok: false, error: "Your payment amount didn't match. Please call the office." }, 402, cors);
+    }
+    paid = p;
+    paidKey = `trpaid:${p.guid || String(body.pay_token).slice(-40)}`;
+    const done = await env.LUNCH_KV.get(paidKey); // the same payment never makes two requests
+    if (done) return json({ ok: true, request_id: done, email_sent: true, paid: true, ...transcriptSettings(env) }, 200, cors);
+  }
+
   const token = await accessToken(env);
-  if (!token) return json({ ok: false, error: "Online requests aren't connected yet" }, 503, cors);
+  if (!token) {
+    if (paid) console.error("transcript PAID but not connected", paid.guid);
+    return json({ ok: false, error: paid ? "Your payment went through, but we couldn't save your request. Please call the office at (301) 856-1616."
+      : "Online requests aren't connected yet" }, 503, cors);
+  }
 
   const call = workbook(token, env);
   const id = newOrderId();
-  const row = { index: null, values: [requestRow(q, id, eastern(new Date(), true), env)] };
+  if (paidKey) await env.LUNCH_KV.put(paidKey, id, { expirationTtl: 60 * 60 * 24 * 90 });
+  const row = { index: null, values: [requestRow(q, id, eastern(new Date(), true), env, paid)] };
   let add = await call("POST", `/tables/${TRANSCRIPT_TABLE}/rows/add`, row);
   if (add.status === 404 && await ensureTranscriptTab(call)) add = await call("POST", `/tables/${TRANSCRIPT_TABLE}/rows/add`, row);
+  let unsaved = false;
   if (!add.ok) {
     console.error("transcript workbook", add.status, await add.text());
-    return json({ ok: false, error: "We couldn't save your request" }, 502, cors);
+    // A paid request is never lost: the office gets every detail by email to add by hand.
+    if (!paid) return json({ ok: false, error: "We couldn't save your request" }, 502, cors);
+    unsaved = true;
   }
-  const mail = await graph(token, "POST", "/me/sendMail", requesterMail(q, id, env));
+  const mail = await graph(token, "POST", "/me/sendMail", requesterMail(q, id, env, paid));
   if (!mail.ok) console.error("transcript mail", mail.status, await mail.text());
   if (env.TRANSCRIPT_NOTIFY) {
-    const o = await graph(token, "POST", "/me/sendMail", transcriptOfficeMail(q, id, env));
+    const o = await graph(token, "POST", "/me/sendMail", transcriptOfficeMail(q, id, env, paid, unsaved));
     if (!o.ok) console.error("transcript office mail", o.status, await o.text());
   }
-  await later(ctx, addToMonday(env, "transcript", row.values[0]));
-  return json({ ok: true, request_id: id, email_sent: mail.ok, ...transcriptSettings(env) }, 200, cors);
+  if (!unsaved) await later(ctx, addToMonday(env, "transcript", row.values[0]));
+  return json({ ok: true, request_id: id, email_sent: mail.ok, paid: !!paid, ...transcriptSettings(env) }, 200, cors);
+}
+
+// Checks an alumni transcript request and opens a North card-payment session for its fee.
+async function transcriptCheckout(request, env, cors) {
+  if (!cors["Access-Control-Allow-Origin"]) return json({ ok: false, error: "Not allowed" }, 403, cors);
+  const text = await request.text();
+  if (text.length > 8000) return json({ ok: false, error: "Too large" }, 413, cors);
+  let body;
+  try { body = JSON.parse(text); } catch { return json({ ok: false, error: "Bad request" }, 400, cors); }
+  if (body.website) return json({ ok: false, error: "Bad request" }, 400, cors);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (await tooMany(env, ip, "rltc")) {
+    return json({ ok: false, error: "Too many requests from this connection; please call the office" }, 429, cors);
+  }
+  const checked = validateRequest(body, Date.now());
+  if (checked.error) return json({ ok: false, error: checked.error }, 400, cors);
+  if (!needsCard(checked.request, env)) return json({ ok: false, error: "No card payment is needed for this request" }, 400, cors);
+  const s = await openCheckout(env);
+  if (s.error) {
+    console.error("transcript checkout", s.error);
+    return json({ ok: false, error: "We couldn't open the payment form. Please try again or call the office." }, 502, cors);
+  }
+  return json({ ok: true, token: s.token, amount: cardAmount(env) }, 200, cors);
 }
 
 async function loadJson(url) {

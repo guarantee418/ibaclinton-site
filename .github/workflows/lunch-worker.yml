@@ -4,7 +4,8 @@ name: Deploy hot lunch order service
 # Needs these repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, LUNCH_SETUP_KEY. Optional: MONDAY_TOKEN (copies tour sign-ups,
 # info requests and transcript requests to Monday.com boards; the last step makes the boards) and
-# TEACHER_REPO_TOKEN (read-only GitHub token for the private Teacher Portal repo).
+# TEACHER_REPO_TOKEN (read-only GitHub token for the private Teacher Portal repo) and NORTH_API_KEY (North Embedded
+# Checkout private key for card payments in the transcript form; TRANSCRIPT_CARD in wrangler.toml turns it on).
 on:
   workflow_dispatch:
 
@@ -30,6 +31,7 @@ jobs:
       LUNCH_SETUP_KEY: ${{ secrets.LUNCH_SETUP_KEY }}
       MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
       TEACHER_REPO_TOKEN: ${{ secrets.TEACHER_REPO_TOKEN }}
+      NORTH_API_KEY: ${{ secrets.NORTH_API_KEY }}
       WRANGLER: npx --yes wrangler@3.114.0
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +62,7 @@ jobs:
           printf '%s' "$LUNCH_SETUP_KEY" | $WRANGLER secret put SETUP_KEY
           if [ -n "$MONDAY_TOKEN" ]; then printf '%s' "$MONDAY_TOKEN" | $WRANGLER secret put MONDAY_TOKEN; fi
           if [ -n "$TEACHER_REPO_TOKEN" ]; then printf '%s' "$TEACHER_REPO_TOKEN" | $WRANGLER secret put TEACHER_REPO_TOKEN; fi
+          if [ -n "$NORTH_API_KEY" ]; then printf '%s' "$NORTH_API_KEY" | $WRANGLER secret put NORTH_API_KEY; fi
       - name: Check it answers
         run: curl -fsS "$(cat url.txt)/health"
       - name: Make sure the workbook has its Teachers and Homerooms tabs

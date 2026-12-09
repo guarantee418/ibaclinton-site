@@ -9,6 +9,13 @@
 // TRANSCRIPT_PAY_URL (a Payments Hub payment link; empty = the office collects the fee) and TRANSCRIPT_PAY_TOTAL
 // (what the family pays there with the card processing fee). A current student's
 // fee goes on the family's Gradelink account; an alumnus pays at the link, or the office calls.
+//
+// Card payment inside the form (North Embedded Checkout): when TRANSCRIPT_CARD = "on" and the secret NORTH_API_KEY,
+// NORTH_CHECKOUT_ID and NORTH_PROFILE_ID are set, an alumnus pays TRANSCRIPT_PAY_TOTAL in a card form on the page
+// before the request is saved. POST /transcript/checkout checks the form and opens a North session; the page mounts
+// North's checkout.js with its token; after the payment the page sends the form again with that token, and the
+// service asks North (GET /api/sessions/status) whether it was Approved for the right amount before saving the row
+// as "Paid online". A checkout in Draft mode on developer.north.com is North's sandbox: no real money.
 
 export const SHEET = "Transcripts";
 export const TABLE = "Requests";
@@ -50,7 +57,53 @@ export async function ensureTranscriptTab(call) {
 // What the page needs to show: the fees and whether alumni can pay online.
 export function settings(env) {
   return { fee_alumni: fee(env.TRANSCRIPT_FEE_ALUMNI), fee_student: fee(env.TRANSCRIPT_FEE_STUDENT),
-    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL) };
+    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL), card: cardPay(env) };
+}
+
+// Whether alumni pay by card inside the form (North Embedded Checkout).
+export function cardPay(env) {
+  return String(env.TRANSCRIPT_CARD || "").trim() === "on" && !!env.NORTH_API_KEY && !!env.NORTH_CHECKOUT_ID &&
+    !!env.NORTH_PROFILE_ID && fee(env.TRANSCRIPT_FEE_ALUMNI) > 0;
+}
+
+// What an alumnus is charged by card: the total with the card fee, or the fee itself.
+export function cardAmount(env) {
+  const a = fee(env.TRANSCRIPT_FEE_ALUMNI), t = fee(env.TRANSCRIPT_PAY_TOTAL);
+  return Math.round((t > a ? t : a) * 100) / 100;
+}
+
+// Whether this request is paid by card before it is saved.
+export function needsCard(q, env) {
+  return q.who === "alumni" && cardPay(env);
+}
+
+const NORTH = "https://checkout.north.com";
+const NORTH_HEADERS = (env) => ({ Authorization: `Bearer ${env.NORTH_API_KEY}`, "Content-Type": "application/json",
+  "Accept-Language": "en-US", "User-Agent": "IBA transcripts (Embedded Checkout)" });
+
+// Opens a North checkout session for one transcript fee; returns { token } or { error }.
+export async function openCheckout(env, fetcher = fetch) {
+  const amount = cardAmount(env);
+  const r = await fetcher(`${NORTH}/api/sessions`, { method: "POST", headers: NORTH_HEADERS(env),
+    body: JSON.stringify({ checkoutId: env.NORTH_CHECKOUT_ID, profileId: env.NORTH_PROFILE_ID, amount,
+      products: [{ name: "Transcript request fee", price: amount, quantity: 1 }] }) });
+  if (!r.ok) return { error: `north session ${r.status} ${(await r.text()).slice(0, 200)}` };
+  const j = await r.json();
+  return j && j.token ? { token: String(j.token) } : { error: "north session: no token" };
+}
+
+// Asks North whether the session behind this token was paid; { paid, amount, card, auth, guid } or { error }.
+export async function checkPayment(env, token, fetcher = fetch) {
+  if (!/^[\w.-]{20,4000}$/.test(String(token || ""))) return { error: "no payment token" };
+  const r = await fetcher(`${NORTH}/api/sessions/status`, { method: "GET",
+    headers: { ...NORTH_HEADERS(env), SessionToken: token, checkoutId: env.NORTH_CHECKOUT_ID } });
+  if (!r.ok) return { error: `north status ${r.status} ${(await r.text()).slice(0, 200)}` };
+  const j = await r.json();
+  const b = (j && j.body) || {};
+  const amount = Number(b.auth_amount ?? b.amount);
+  return { paid: j.status === "Approved", status: String(j.status || ""), amount: Number.isFinite(amount) ? amount : NaN,
+    card: String(b.auth_masked_account_nbr || "").replace(/[^*\d]/g, "").slice(-8),
+    auth: String(b.auth_code || "").slice(0, 20), guid: String(b.auth_guid || "").slice(0, 80) };
 }
 
 export function validateRequest(body, now) {
@@ -105,14 +158,16 @@ export function feeFor(q, env) {
   return q.who === "alumni" ? fee(env.TRANSCRIPT_FEE_ALUMNI) : fee(env.TRANSCRIPT_FEE_STUDENT);
 }
 
-export function startStatus(q, env) {
+export function startStatus(q, env, paid) {
   if (!feeFor(q, env)) return "New";
+  if (paid) return "Paid online";
   return q.who === "student" ? "Fee to post in Gradelink" : "Waiting for payment";
 }
 
-export function requestRow(q, id, submitted, env) {
+export function requestRow(q, id, submitted, env, paid) {
   const amount = feeFor(q, env);
-  return [submitted, id, startStatus(q, env), amount ? money(amount) : "None", q.who === "alumni" ? "Alumni" : "Current",
+  const feeCell = !amount ? "None" : paid ? `${money(paid.amount)} paid, card ${paid.card || "?"}, auth ${paid.auth || "?"}` : money(amount);
+  return [submitted, id, startStatus(q, env, paid), feeCell, q.who === "alumni" ? "Alumni" : "Current",
     text(`${q.first} ${q.last}`), text(q.former), usDate(q.birth), q.who === "alumni" ? q.year : q.grade,
     text(q.relation === "parent" ? `${q.requester} (parent/guardian)` : "Student"), q.email, text(q.phone),
     q.official, q.copies, text(reasonText(q)), DELIVERY[q.delivery], text(q.send_to), text(q.attention),
@@ -120,9 +175,10 @@ export function requestRow(q, id, submitted, env) {
 }
 
 // What the requester is told about paying, as plain sentences (the email escapes them).
-export function payment(q, env) {
+export function payment(q, env, paid) {
   const amount = feeFor(q, env);
   if (!amount) return [];
+  if (paid) return [`Thank you for your ${money(paid.amount)} payment (card ${paid.card || "on file"}). The transcript fee is paid.`];
   if (q.who === "student") {
     return [`The ${money(amount)} transcript fee will be added to your Gradelink account. ` +
       "We'll send the transcript once it is paid."];
@@ -135,17 +191,17 @@ export function payment(q, env) {
       "and we'll send the transcript once it is paid."];
 }
 
-export function requesterMail(q, id, env) {
+export function requesterMail(q, id, env, paid) {
   const e = escapeHtml;
   const name = q.relation === "parent" ? q.requester : `${q.first} ${q.last}`;
-  const link = q.who === "alumni" && feeFor(q, env) && payUrl(env)
+  const link = !paid && q.who === "alumni" && feeFor(q, env) && payUrl(env)
     ? `<p><a href="${e(payUrl(env))}">Pay the transcript fee online</a> (request number ${e(id)})</p>` : "";
   const content =
     `<p>Dear ${e(name)},</p>` +
     `<p>We received your transcript request for <b>${e(q.first)} ${e(q.last)}</b>. Your request number is <b>${e(id)}</b>.</p>` +
     `<p style="margin:12px 0">${e(q.official)} transcript, ${q.copies} ${q.copies === 1 ? "copy" : "copies"}<br>` +
     `${e(deliveryText(q))}</p>` +
-    payment(q, env).map((p) => `<p>${e(p)}</p>`).join("") + link +
+    payment(q, env, paid).map((p) => `<p>${e(p)}</p>`).join("") + link +
     `<p>Please note: we can only release a transcript when the student's account is in good financial standing ` +
     `with the school. Any past-due balance must be paid first.</p>` +
     `<p>Please allow at least 3 business days for processing. If you have questions, reply to this email or call ` +
@@ -160,7 +216,7 @@ export function requesterMail(q, id, env) {
   return { message, saveToSentItems: true };
 }
 
-export function officeMail(q, id, env) {
+export function officeMail(q, id, env, paid, unsaved) {
   const e = escapeHtml;
   const amount = feeFor(q, env);
   const lines = [
@@ -175,14 +231,17 @@ export function officeMail(q, id, env) {
   if (q.notes) lines.push(`Notes: ${q.notes}`);
   lines.push(`Signed: ${q.signature}`);
   const todo = !amount ? "No fee is set for this request."
+    : paid ? `The fee is paid: ${money(paid.amount)} by card ${paid.card || ""} (authorization ${paid.auth || "?"}).`
     : q.who === "student" ? `Post the ${money(amount)} transcript fee on the family's Gradelink account.`
     : payUrl(env) ? `The ${money(amount)} fee is paid online (Payments Hub); check for request number ${id} before releasing.`
     : `Please contact them to collect the ${money(amount)} fee.`;
   const content =
     `<p>A transcript request came in on the website:</p>` +
     `<p style="margin:12px 0">${lines.map(e).join("<br>")}</p>` +
-    `<p><b>${e(todo)}</b> Release the transcript once the fee is paid.</p>` +
-    `<p>Every request is on the Transcripts tab of the office workbook (request ${e(id)}).</p>`;
+    `<p><b>${e(todo)}</b>${paid ? "" : " Release the transcript once the fee is paid."}</p>` +
+    (unsaved ? `<p style="color:#b00020"><b>This paid request could not be saved to the office workbook. Please add it ` +
+      `to the Transcripts tab by hand (request ${e(id)}).</b></p>`
+      : `<p>Every request is on the Transcripts tab of the office workbook (request ${e(id)}).</p>`);
   return {
     message: {
       subject: `Transcript request: ${q.first} ${q.last} (${q.who === "alumni" ? "alumni" : "current student"})`,

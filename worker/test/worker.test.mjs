@@ -766,9 +766,56 @@ test("POST /transcript end to end: saves the row (adding the tab), emails the re
   const bad = await worker.fetch(trpost({ ...TR, signature: "" }), { ...TRENV, LUNCH_KV: kv({ ms_refresh: "rt1" }) });
   assert.equal(bad.status, 400);
   const get = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://guarantee418.github.io" } }), TRENV);
-  assert.deepEqual(await get.json(), { ok: true, fee_alumni: 10, fee_student: 10, pay_url: "", pay_total: 0 });
+  assert.deepEqual(await get.json(), { ok: true, fee_alumni: 10, fee_student: 10, pay_url: "", pay_total: 0, card: false });
   const stranger = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://evil.test" } }), TRENV);
   assert.equal(stranger.status, 403);
+});
+
+test("transcript card payment: checkout opens, only an Approved payment saves the request, once", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: BEFORE });
+  const CARD = { ...TRENV, TRANSCRIPT_CARD: "on", NORTH_API_KEY: "k", NORTH_CHECKOUT_ID: "c", NORTH_PROFILE_ID: "p", TRANSCRIPT_PAY_TOTAL: "10.30" };
+  const TOKEN = "tok_" + "a".repeat(30);
+  let status = "Approved", amount = 10.3;
+  const calls = fakeTranscripts();
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url);
+    const ok = (o) => new Response(JSON.stringify(o), { status: 200, headers: { "Content-Type": "application/json" } });
+    if (url === "https://checkout.north.com/api/sessions") { calls.push({ url, init }); return ok({ token: TOKEN, session: { id: "s1" } }); }
+    if (url === "https://checkout.north.com/api/sessions/status") {
+      calls.push({ url, init });
+      return ok({ status, body: { auth_guid: "G1", auth_code: "A123", auth_masked_account_nbr: "************1111", auth_amount: amount } });
+    }
+    return inner(url, init);
+  };
+  const env = { ...CARD, LUNCH_KV: kv({ ms_refresh: "rt1" }) };
+  const get = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://guarantee418.github.io" } }), CARD);
+  assert.equal((await get.json()).card, true);
+  const co = await worker.fetch(new Request("https://lunch.test/transcript/checkout", { method: "POST", body: JSON.stringify(TR),
+    headers: { "Content-Type": "application/json", Origin: "https://guarantee418.github.io", "CF-Connecting-IP": "9.9.9.8" } }), env);
+  const cj = await co.json();
+  assert.equal(co.status, 200, JSON.stringify(cj)); assert.equal(cj.token, TOKEN); assert.equal(cj.amount, 10.3);
+  const sess = JSON.parse(calls.find((c) => c.url.endsWith("/api/sessions")).init.body);
+  assert.deepEqual([sess.checkoutId, sess.profileId, sess.amount], ["c", "p", 10.3]);
+  // No token: refused, nothing saved.
+  assert.equal((await worker.fetch(trpost(TR), env)).status, 402);
+  status = "Declined";
+  assert.equal((await worker.fetch(trpost({ ...TR, pay_token: TOKEN }), env)).status, 402);
+  status = "Approved"; amount = 1;
+  assert.equal((await worker.fetch(trpost({ ...TR, pay_token: TOKEN }), env)).status, 402);
+  assert.ok(!calls.some((c) => c.url.includes("/rows/add")));
+  amount = 10.3;
+  const res = await worker.fetch(trpost({ ...TR, pay_token: TOKEN }), env);
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out)); assert.equal(out.paid, true);
+  const row = JSON.parse(calls.find((c) => c.url.includes("/rows/add")).init.body).values[0];
+  assert.equal(row[2], "Paid online"); assert.match(row[3], /paid/);
+  const again = await (await worker.fetch(trpost({ ...TR, pay_token: TOKEN }), env)).json();
+  assert.equal(again.request_id, out.request_id);
+  assert.equal(calls.filter((c) => c.url.includes("/rows/add")).length, 1);
+  // A current student never goes through the card.
+  const kid = { ...TR, who: "student", grade: "11", relation: "parent", requester_name: "Lee Smith" };
+  assert.equal((await worker.fetch(trpost(kid), env)).status, 200);
 });
 
 // ------------------------------------------------------------------ Request Info inquiries
