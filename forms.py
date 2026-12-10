@@ -10,6 +10,7 @@ come from that file, never from the visitor's browser. The first response makes 
 workbook (named after the form); a question added later adds a column at the end, and renaming, removing or
 reordering questions starts a new tab ("Name 2"), so answers never land under the wrong heading.
 """
+import datetime
 import hashlib
 import html
 import json
@@ -21,6 +22,9 @@ MAX_CHOICES = 20
 TYPES = {
     "Short answer": "short", "Long answer": "long", "Email": "email", "Phone": "phone", "Date": "date",
     "Number": "number", "Dropdown (pick one)": "choice", "Checkboxes (pick any)": "multi", "Yes/No box": "check",
+    # A meeting time only one person can have (Garrett, 2026-12-10: self-evaluation meetings). Each choice is one
+    # time; the service books it on the form's meeting-times tab and the page greys out times already taken.
+    "Meeting time (one person per time)": "slot",
 }
 # The first columns of every form's table (worker/src/forms.js FIXED); a question can't take one of these names.
 FIXED = ["Received", "Response #", "Status", "Notes", "Name", "Email"]
@@ -70,8 +74,8 @@ def spec(section, used=None, prefix="", where="The Kings' Corner"):
         label, kind = _clean(q.get("label"), 80), TYPES.get(str(q.get("type") or "").strip(), "short")
         if not label:
             continue
-        choices = _choices(q.get("choices")) if kind in ("choice", "multi") else []
-        if kind in ("choice", "multi") and not choices:
+        choices = _choices(q.get("choices")) if kind in ("choice", "multi", "slot") else []
+        if kind in ("choice", "multi", "slot") and not choices:
             print(f"  form {name!r}: {label!r} has no choices, so it is a short answer")
             kind = "short"
         # Each question is a column heading, so no two may match (Excel would rename one).
@@ -98,7 +102,29 @@ def spec(section, used=None, prefix="", where="The Kings' Corner"):
     return {"id": form_id, "name": name, "sheet": sheet_name(name), "table": table_name(form_id),
             "version": hashlib.sha256(shape.encode()).hexdigest()[:10], "closed": bool(f.get("closed")),
             "intro": _clean(f.get("intro"), 600), "button": _clean(f.get("button"), 40) or "Send",
-            "where": where, "questions": questions}
+            "where": where, "questions": questions, **_extras(f, name, questions)}
+
+def _extras(f, name, questions):
+    """Optional: closes (last day, YYYY-MM-DD, Eastern) and, with a meeting-time question, slot_sheet (the tab the
+    times are booked on; forms with the same tab share one set of times) and slot_table."""
+    out = {}
+    closes = str(f.get("closes") or "").strip()[:10]
+    if closes:
+        try:
+            datetime.date.fromisoformat(closes)
+            out["closes"] = closes
+        except ValueError:
+            print(f"  form {name!r}: last day {closes!r} isn't a date (YYYY-MM-DD); left out")
+    if any(q["type"] == "slot" for q in questions):
+        sheet = re.sub(r"[\[\]:*?/\\]", " ", _clean(f.get("slot_sheet"), 28) or f"{name} times").strip(" '")[:28] or "Meeting times"
+        out["slot_sheet"] = sheet
+        out["slot_table"] = "Times_" + re.sub(r"[^A-Za-z0-9]", "", sheet.title())[:40]
+    return out
+
+def closed_now(s, today=None):
+    """True once the form's last day has passed (Eastern; the page and the service check again)."""
+    today = today or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
+    return bool(s.get("closes")) and today > datetime.date.fromisoformat(s["closes"])
 
 def specs(data, prefix="", where="The Kings' Corner"):
     used = set()
@@ -123,16 +149,19 @@ def _question(q, form_id):
     if q["type"] == "check":
         return (f'<div class="full cf-group"><label class="cf-check"><input type="checkbox" {named} value="Yes"{req}> '
                 f'{label}{opt}</label>{help_}</div>')
-    if q["type"] == "choice":
+    if q["type"] in ("choice", "slot"):
         options = "".join(f"<option>{esc(c)}</option>" for c in q["choices"])
-        field = f'<select {named}{req}><option value="">Choose…</option>{options}</select>'
+        slot = ' data-slot="1"' if q["type"] == "slot" else ""
+        field = f'<select {named}{slot}{req}><option value="">Choose…</option>{options}</select>'
     elif q["type"] == "long":
         field = f'<textarea {named} maxlength="4000"{req}></textarea>'
     else:
         kind = {"email": "email", "phone": "tel", "date": "date", "number": "number"}.get(q["type"], "text")
         extra = ' step="any"' if kind == "number" else ' maxlength="200"' if kind in ("text", "email", "tel") else ""
         field = f'<input type="{kind}" {named}{extra}{req}>'
-    wide = q["type"] in ("long", "choice") or len(q["label"]) > 40 or q["help"]
+    if q["type"] == "slot" and not q["help"]:
+        help_ = '<span class="cf-help">Times someone already has are greyed out.</span>'
+    wide = q["type"] in ("long", "choice", "slot") or len(q["label"]) > 40 or q["help"]
     return f'<label{" class=\"full\"" if wide else ""}>{label}{opt}{help_}{field}</label>'
 
 def form_html(section, root, api, used=None, endpoint=""):
@@ -142,13 +171,17 @@ def form_html(section, root, api, used=None, endpoint=""):
     if not s:
         return ""
     intro = f'<p class="cf-intro">{esc(s["intro"])}</p>' if s["intro"] else ""
+    if closed_now(s):
+        last = datetime.date.fromisoformat(s["closes"])
+        return intro + f'<p class="notice">This form closed on {last:%B} {last.day}, {last.year}. Questions? Call the office at (301) 856-1616.</p>'
     if s["closed"] or not api:
         return intro + '<p class="notice">This form isn’t taking responses right now. Questions? Call the office at (301) 856-1616.</p>'
     fid = esc(s["id"])
     return (
         f'<div class="cf-status" id="cf-status-{fid}" role="status" aria-live="polite"></div>'
         f'<form class="info cf-form" id="cf-{fid}" data-api="{esc(api)}" data-form="{fid}" data-version="{s["version"]}"'
-        + (f' data-endpoint="{esc(endpoint)}"' if endpoint else "") + ' novalidate hidden>'
+        + (f' data-endpoint="{esc(endpoint)}"' if endpoint else "")
+        + (f' data-closes="{esc(s["closes"])}"' if s.get("closes") else "") + ' novalidate hidden>'
         f'{intro}<fieldset><legend>{esc(s["name"])}</legend>'
         '<label>Your name<input name="name" autocomplete="name" maxlength="120" required></label>'
         '<label>Your email<input type="email" name="email" autocomplete="email" maxlength="120" required></label>'
