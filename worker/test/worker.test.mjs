@@ -1618,6 +1618,26 @@ test("POST /teachers/form: notice, approval emails and the monday board", async 
   assert.deepEqual(JSON.parse(await env.LUNCH_KV.get(`formresp:${d.response_id}`)).monday, "555");
 });
 
+test("POST /teachers/form: a private form is emailed only (no workbook, no Sent Items copy, replies to its list)", async () => {
+  const w = await teacherWorld();
+  const PRIV = { ...TP_FORM, id: "teacher-self-eval", name: "Self-Evaluation", private: true, monday: true,
+    notify: ["principal@ibcministries.org"] };
+  w.portal.forms = [PRIV];
+  const token = await makeToken(w.env, w.portal, "tp", 1);
+  const r = await w.call("/teachers/form", { method: "POST", headers: { Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...RESP, form: PRIV.id, name: "TEST Teacher", email: "t@ibcministries.org" }) });
+  const d = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(d));
+  assert.deepEqual(w.seen.graph, []);
+  assert.equal(await w.env.LUNCH_KV.get(`formresp:${d.response_id}`), null);
+  const [notice, conf] = w.seen.sent;
+  assert.deepEqual(notice.message.toRecipients.map((x) => x.emailAddress.address), ["principal@ibcministries.org"]);
+  assert.match(notice.message.body.content, /private: it is not saved in the office workbook/);
+  assert.deepEqual(conf.message.toRecipients.map((x) => x.emailAddress.address), ["t@ibcministries.org"]);
+  assert.deepEqual(conf.message.replyTo.map((x) => x.emailAddress.address), ["principal@ibcministries.org"]);
+  assert.ok(w.seen.sent.every((m) => m.saveToSentItems === false));
+});
+
 import { tabNote, rewriteNotes } from "../src/forms.js";
 
 test("form tab note names who gets each form, its approvals and its monday board", () => {
