@@ -17,7 +17,7 @@ import json
 import re
 
 MAX_QUESTIONS = 20
-MAX_CHOICES = 20
+MAX_CHOICES = 40  # 36 meeting times on the teacher self-evaluation (Garrett, 2026-12-10)
 # The editor's question types (.pages.yml) and what they become.
 TYPES = {
     "Short answer": "short", "Long answer": "long", "Email": "email", "Phone": "phone", "Date": "date",

@@ -317,7 +317,7 @@ content:
                     label: Choices (for Dropdown, Checkboxes or Meeting time)
                     type: string
                     list:
-                      max: 20
+                      max: 40
                     description: One choice per line item, for example "T-shirt size S", "M", "L".
                   - name: required
                     label: Required
