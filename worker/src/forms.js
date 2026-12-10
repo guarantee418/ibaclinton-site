@@ -189,8 +189,10 @@ export function confirmationMail(form, entry, id, env) {
     body: { contentType: "HTML", content },
     toRecipients: [{ emailAddress: { address: entry.email, name: entry.name } }],
   };
-  if (env.REPLY_TO) message.replyTo = [{ emailAddress: { address: env.REPLY_TO } }];
-  return { message, saveToSentItems: true };
+  // A private form's replies go to its own list (e.g. the principal), not the office.
+  const replyTo = form.private && form.notify && form.notify.length ? form.notify : env.REPLY_TO ? [env.REPLY_TO] : [];
+  if (replyTo.length) message.replyTo = replyTo.map((address) => ({ emailAddress: { address } }));
+  return { message, saveToSentItems: !form.private };
 }
 
 // A Teacher Portal form can name its own approvers (teachers.py routing): each is asked only when its question has
@@ -238,7 +240,7 @@ export function approvalMail(form, entry, id, a, replyTo) {
       toRecipients: [{ emailAddress: { address: a.email, name: a.name || undefined } }],
       replyTo: [{ emailAddress: { address: replyTo } }],
     },
-    saveToSentItems: true,
+    saveToSentItems: !form.private,
   };
 }
 
@@ -257,7 +259,7 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
       `<p><b>Approvals needed for this one:</b><br>${needed.map((a) => `${e(a.title)}${a.name ? `: ${e(a.name)}` : ""}`)
         .join("<br>")}</p>` +
       `<p><b>Please Reply All with "Approved" or "Not approved"</b> (and why), so every leader and ${e(entry.name)} ` +
-      `(Cc'd) see it. Every response is on the "${e(sheet)}" tab of the office workbook (response ${e(id)}).</p>`;
+      `(Cc'd) see it. ${whereKept(form, sheet, id)}</p>`;
     return {
       message: {
         subject: `Approval needed: ${form.name} from ${entry.name} [${id}]`,
@@ -266,14 +268,13 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
         ccRecipients: cc.map((address) => ({ emailAddress: { address, name: entry.name } })),
         replyTo: to.concat(cc).map((address) => ({ emailAddress: { address } })),
       },
-      saveToSentItems: true,
+      saveToSentItems: !form.private,
     };
   }
   const content =
     `<p>A new response to <b>${e(form.name)}</b> came in on ${e(form.where || "The Kings' Corner")}:</p>` +
     answerList(form, entry, true) + approvalLines(approvals) +
-    `<p>Reply to this email to answer ${e(entry.name)}. Every response is on the "${e(sheet)}" tab of the office ` +
-    `workbook (response ${e(id)}).</p>`;
+    `<p>Reply to this email to answer ${e(entry.name)}. ${whereKept(form, sheet, id)}</p>`;
   return {
     message: {
       subject: `${form.name}: ${entry.name}`,
@@ -281,8 +282,16 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
       toRecipients: noticeRecipients(form, env, approvals).map((address) => ({ emailAddress: { address } })),
       replyTo: [{ emailAddress: { address: entry.email, name: entry.name } }],
     },
-    saveToSentItems: true,
+    saveToSentItems: !form.private,
   };
+}
+
+// Where the notice says the response is kept: the form's tab, or nowhere but this email for a private form.
+function whereKept(form, sheet, id) {
+  const e = escapeHtml;
+  return form.private
+    ? `This form is private: it is not saved in the office workbook, so this email is the only copy (response ${e(id)}).`
+    : `Every response is on the "${e(sheet)}" tab of the office workbook (response ${e(id)}).`;
 }
 
 function answerList(form, entry, withContact) {

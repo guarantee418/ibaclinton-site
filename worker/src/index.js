@@ -871,13 +871,26 @@ async function formResponse(request, env, cors, forms, ctx) {
   if (!token) return json({ ok: false, error: "Online forms aren't connected yet" }, 503, cors);
 
   const id = newOrderId();
-  const saved = await saveResponse(workbook(token, env), env.LUNCH_KV, form, responseRow(entry, id, eastern(new Date(), true)), env);
+  // A private Teacher Portal form (teachers.py routing: staff self-evaluations) is emailed only, never saved.
+  const saved = form.private ? { ok: true, sheet: null } :
+    await saveResponse(workbook(token, env), env.LUNCH_KV, form, responseRow(entry, id, eastern(new Date(), true)), env);
   if (!saved.ok) {
     console.error("form workbook", form.id, saved.status);
     return json({ ok: false, error: "We couldn't save your response" }, 502, cors);
   }
   const where = { table: saved.table, sheet: saved.sheet };
-  await env.LUNCH_KV.put(`formresp:${id}`, JSON.stringify(where), { expirationTtl: 60 * 86400 });
+  if (!form.private) await env.LUNCH_KV.put(`formresp:${id}`, JSON.stringify(where), { expirationTtl: 60 * 86400 });
+  if (form.private) {
+    // the notice is the only copy, so it must go out (the confirmation is a courtesy)
+    const o = await graph(token, "POST", "/me/sendMail", formNotice(form, entry, id, env, null, approvalsFor(form, entry)));
+    if (!o.ok) {
+      console.error("private form notice", form.id, o.status, await o.text());
+      return json({ ok: false, error: "We couldn't send your response; please try again" }, 502, cors);
+    }
+    const m = await graph(token, "POST", "/me/sendMail", formMail(form, entry, id, env));
+    if (!m.ok) console.error("form mail", m.status, await m.text());
+    return json({ ok: true, response_id: id, email_sent: m.ok }, 200, cors);
+  }
   const mail = await graph(token, "POST", "/me/sendMail", formMail(form, entry, id, env));
   if (!mail.ok) console.error("form mail", mail.status, await mail.text());
   // A Teacher Portal form may have its own recipients and approvers (src/forms.js approvalsFor).
