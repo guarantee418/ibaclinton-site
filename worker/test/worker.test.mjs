@@ -1638,6 +1638,53 @@ test("POST /teachers/form: a private form is emailed only (no workbook, no Sent 
   assert.ok(w.seen.sent.every((m) => m.saveToSentItems === false));
 });
 
+test("form last day: closes at 11:59 PM Eastern, then refuses responses", async () => {
+  const { closesAt, validateResponse } = await import("../src/forms.js");
+  assert.equal(new Date(closesAt("2026-12-18")).toISOString(), "2026-12-19T04:59:59.000Z");
+  assert.equal(new Date(closesAt("2026-06-18")).toISOString(), "2026-06-19T03:59:59.000Z");
+  const forms = { forms: [{ ...FORM, closes: "2026-12-18" }] };
+  assert.ok(!validateResponse(RESP, forms, Date.parse("2026-12-19T04:00:00Z")).error);
+  assert.match(validateResponse(RESP, forms, Date.parse("2026-12-19T05:00:00Z")).error, /closed on 12\/18\/2026/);
+});
+
+test("meeting times: one person per time, booked on the shared tab, a second send moves it", async () => {
+  const w = await teacherWorld();
+  const SLOT = { ...TP_FORM, id: "teacher-self-eval", name: "Self-Evaluation", private: true, notify: ["principal@ibcministries.org"],
+    slot_sheet: "Evaluation Meetings", slot_table: "Times_EvaluationMeetings",
+    questions: [...TP_FORM.questions, { key: "q9", label: "Meeting time", type: "slot", required: true, choices: ["Mon 10:00", "Mon 10:25"], help: "" }] };
+  w.portal.forms = [SLOT];
+  const rows = [], calls = [], inner = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url);
+    if (url.includes("/tables/Times_EvaluationMeetings/")) {
+      calls.push([init.method || "GET", url.split("/tables/")[1]]);
+      if (url.endsWith("/rows?$select=values")) return new Response(JSON.stringify({ value: rows.map((v) => ({ values: [v] })) }), { status: 200 });
+      if (url.endsWith("/rows/add")) { rows.push(JSON.parse(init.body).values[0]); return new Response("{}", { status: 201 }); }
+      const m = /itemAt\(index=(\d+)\)/.exec(url);
+      if (m) { rows[+m[1]] = JSON.parse(init.body).values[0]; return new Response("{}", { status: 200 }); }
+    }
+    return inner(url, init);
+  };
+  const token = await makeToken(w.env, w.portal, "tp", 1);
+  const send = (email, slot) => w.call("/teachers/form", { method: "POST", headers: { Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...RESP, form: SLOT.id, name: "TEST " + email, email, answers: { ...RESP.answers, q9: slot } }) });
+  let r = await send("a@ibcministries.org", "Mon 10:00");
+  assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+  assert.deepEqual(rows.map((x) => [x[3], x[5]]), [["a@ibcministries.org", "Mon 10:00"]]);
+  r = await send("b@ibcministries.org", "mon 10:00");
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).taken, true);
+  r = await send("a@ibcministries.org", "Mon 10:25"); // the same person moves their time
+  assert.equal(r.status, 200);
+  assert.deepEqual(rows.map((x) => [x[3], x[5]]), [["a@ibcministries.org", "Mon 10:25"]]);
+  assert.equal(rows[0][4], "Self-Evaluation");
+  r = await send("b@ibcministries.org", "Mon 10:00");
+  assert.equal(r.status, 200);
+  r = await w.call("/teachers/slots?form=" + SLOT.id, { headers: { Authorization: "Bearer " + token } });
+  assert.deepEqual((await r.json()).taken.sort(), ["Mon 10:00", "Mon 10:25"]);
+  assert.equal((await w.call("/teachers/slots?form=" + SLOT.id)).status, 401);
+});
+
 import { tabNote, rewriteNotes } from "../src/forms.js";
 
 test("form tab note names who gets each form, its approvals and its monday board", () => {

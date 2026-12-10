@@ -61,6 +61,7 @@ import { TABLE as ABSENCE_TABLE, absenceRow, deleteTestAbsence, ensureAbsenceTab
 import { ensureStaffTab, isStaffFamily, readStaffFamilies } from "./staff.js";
 import { checkGradelink, ensureGradelinkTab, resetWeekBoxes, tryGradelink } from "./gradelink.js";
 import { TABLE as FEEDBACK_TABLE, deleteTestFeedback, ensureFeedbackTab, feedbackRow, validateFeedback } from "./feedback.js";
+import { bookSlot, readSlots, slotAnswer, slotTaken } from "./forms.js";
 import { approvalMail, approvalsFor, confirmationMail as formMail, deleteTestResponse, noticeMail as formNotice,
   noticeRecipients, responseRow, rewriteNotes, saveResponse, validateResponse } from "./forms.js";
 import { file as teacherFile, loadPortal as loadTeacherPortal, login as teacherLogin, portalPage as teacherPortal,
@@ -109,6 +110,12 @@ export default {
         if (portal instanceof Response) return portal;
         return await formResponse(request, { ...env, FORM_NOTIFY: env.TEACHER_FORM_NOTIFY || env.FORM_NOTIFY }, cors,
           async () => ({ forms: portal.forms }), ctx);
+      }
+      if (url.pathname === "/teachers/slots" && request.method === "GET") {
+        if (!cors["Access-Control-Allow-Origin"]) return json({ ok: false, error: "Not allowed" }, 403, cors);
+        const portal = await teacherSignedIn(request, env, cors, json);
+        if (portal instanceof Response) return portal;
+        return await formTakenSlots(env, cors, portal.forms, url.searchParams.get("form"));
       }
       if (url.pathname === "/transcripts" && request.method === "GET") return transcripts(env, cors);
       if (url.pathname === "/transcript" && request.method === "POST") return await transcript(request, env, cors, ctx);
@@ -871,6 +878,21 @@ async function formResponse(request, env, cors, forms, ctx) {
   if (!token) return json({ ok: false, error: "Online forms aren't connected yet" }, 503, cors);
 
   const id = newOrderId();
+  // A meeting time only one person can have (forms.js bookSlot): checked and booked under a short lock.
+  const slot = form.slot_table ? slotAnswer(form, entry) : "";
+  let lock = "";
+  if (slot) {
+    lock = `slot-lock:${form.slot_table}:${slot.toLowerCase()}`;
+    const takenNow = { ok: false, taken: true, error: "Someone just picked that meeting time; please choose another" };
+    if (await env.LUNCH_KV.get(lock)) return json(takenNow, 409, cors);
+    await env.LUNCH_KV.put(lock, "1", { expirationTtl: 60 });
+    const call = workbook(token, env), rows = await readSlots(call, form);
+    if (!rows) { await env.LUNCH_KV.delete(lock); return json({ ok: false, error: "We couldn't check the meeting times; please try again" }, 502, cors); }
+    if (slotTaken(rows, slot, entry.email)) { await env.LUNCH_KV.delete(lock); return json(takenNow, 409, cors); }
+    const booked = await bookSlot(call, form, entry, id, eastern(new Date(), true), rows);
+    await env.LUNCH_KV.delete(lock);
+    if (!booked) return json({ ok: false, error: "We couldn't save your meeting time; please try again" }, 502, cors);
+  }
   // A private Teacher Portal form (teachers.py routing: staff self-evaluations) is emailed only, never saved.
   const saved = form.private ? { ok: true, sheet: null } :
     await saveResponse(workbook(token, env), env.LUNCH_KV, form, responseRow(entry, id, eastern(new Date(), true)), env);
@@ -909,6 +931,17 @@ async function formResponse(request, env, cors, forms, ctx) {
       env.LUNCH_KV.put(`formresp:${id}`, JSON.stringify({ ...where, monday: item }), { expirationTtl: 60 * 86400 })));
   }
   return json({ ok: true, response_id: id, email_sent: mail.ok }, 200, cors);
+}
+
+// GET /teachers/slots?form=<id>: the meeting times already booked on that form's tab (times only, no names).
+async function formTakenSlots(env, cors, forms, id) {
+  const form = (forms || []).find((f) => f && f.id === id && f.slot_table);
+  if (!form) return json({ ok: true, taken: [] }, 200, cors);
+  const token = await accessToken(env);
+  if (!token) return json({ ok: false, error: "Online forms aren't connected yet" }, 503, cors);
+  const rows = await readSlots(workbook(token, env), form);
+  if (!rows) return json({ ok: false, error: "We couldn't read the meeting times" }, 502, cors);
+  return json({ ok: true, taken: [...new Set(rows.map((x) => x.slot))] }, 200, cors);
 }
 
 // ------------------------------------------------------------------ transcript requests

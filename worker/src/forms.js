@@ -33,6 +33,7 @@ export function validateResponse(body, forms, now = Date.now()) {
     return { error: "This form isn't on the website any more; please reload the page" };
   }
   if (form.closed) return { error: "This form isn't taking responses right now" };
+  if (form.closes && now > closesAt(form.closes)) return { error: `This form closed on ${usDate(form.closes)}` };
   if (str(body.version, 20) !== form.version) return { error: "This form changed; please reload the page and fill it out again" };
   const name = str(body.name, 120).replace(/\s+/g, " "), email = str(body.email, 120).toLowerCase();
   if (!name) return { error: "Please enter your name" };
@@ -50,7 +51,7 @@ export function validateResponse(body, forms, now = Date.now()) {
       v = raw === true || /^(yes|true|on)$/i.test(str(raw, 5)) ? "Yes" : "";
     } else {
       v = str(raw, q.type === "long" ? 4000 : 200);
-      if (v && q.type === "choice") {
+      if (v && (q.type === "choice" || q.type === "slot")) {
         v = q.choices.find((c) => c.toLowerCase() === v.toLowerCase()) || "";
         if (!v) return { error: `Please choose an answer for "${q.label}"` };
       }
@@ -70,6 +71,65 @@ export function validateResponse(body, forms, now = Date.now()) {
     answers.push(v);
   }
   return { form, entry: { name, email, answers } };
+}
+
+// A form's last day ends at 11:59 PM Eastern (standard or daylight time, whichever applies that day).
+export function closesAt(day) {
+  const noon = new Date(`${day}T12:00:00Z`);
+  const ny = new Date(noon.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const offset = Math.round((noon - ny) / 3600000); // 5 in winter, 4 in summer
+  return Date.parse(`${day}T23:59:59Z`) + offset * 3600000;
+}
+function usDate(day) { const [y, m, d] = day.split("-"); return `${+m}/${+d}/${y}`; }
+
+// ------------------------------------------------------------------ meeting times (forms.py "slot" questions)
+// A form with a "Meeting time (one person per time)" question books it on its own tab (slot_sheet; forms sharing a
+// tab share the times): one row per person (by email), so sending the form again moves their time.
+export const SLOT_COLUMNS = ["Booked", "Response #", "Name", "Email", "Form", "Meeting time"];
+export function slotAnswer(form, entry) {
+  const i = form.questions.findIndex((q) => q.type === "slot");
+  return i < 0 ? "" : entry.answers[i] || "";
+}
+// Rows on the tab: [{ index, email, slot }], or null when the tab can't be read. No tab yet = no rows.
+export async function readSlots(call, form) {
+  const r = await call("GET", `/tables/${encodeURIComponent(form.slot_table)}/rows?$select=values`);
+  if (r.status === 404) return [];
+  if (!r.ok) return null;
+  return ((await r.json()).value || []).map((row, index) => {
+    const v = (row.values || [[]])[0];
+    return { index, email: String(v[3] || "").trim().toLowerCase(), slot: String(v[5] || "").trim() };
+  }).filter((x) => x.slot);
+}
+export function slotTaken(rows, slot, email) {
+  return rows.some((x) => x.slot.toLowerCase() === slot.toLowerCase() && x.email !== email);
+}
+export async function bookSlot(call, form, entry, id, received, rows) {
+  const slot = slotAnswer(form, entry);
+  const values = [[received, id, text(entry.name), entry.email, form.name, slot]];
+  const t = encodeURIComponent(form.slot_table);
+  const mine = rows.find((x) => x.email === entry.email);
+  if (mine) return (await call("PATCH", `/tables/${t}/rows/itemAt(index=${mine.index})`, { values })).ok;
+  let add = await call("POST", `/tables/${t}/rows/add`, { index: null, values });
+  if (add.status === 404 && await makeSlotTab(call, form)) add = await call("POST", `/tables/${t}/rows/add`, { index: null, values });
+  return add.ok;
+}
+async function makeSlotTab(call, form) {
+  const s = `/worksheets/${encodeURIComponent(form.slot_sheet)}`, last = colLetter(SLOT_COLUMNS.length - 1);
+  if (!(await call("POST", "/worksheets/add", { name: form.slot_sheet })).ok) {
+    await new Promise((ok) => setTimeout(ok, WAIT.ms)); // another response may be making it right now
+    return (await call("GET", `/tables/${encodeURIComponent(form.slot_table)}/headerRowRange?$select=values`)).ok;
+  }
+  await must(call("PATCH", `${s}/range(address='A1:${last}1')`, { values: [SLOT_COLUMNS] }));
+  const t = await must(call("POST", `${s}/tables/add`, { address: `A1:${last}1`, hasHeaders: true }));
+  await must(call("PATCH", `/tables/${encodeURIComponent((await t.json()).id)}`, { name: form.slot_table }));
+  [130, 90, 180, 220, 260, 240].forEach((w, i) => call("PATCH", `${s}/range(address='${colLetter(i)}:${colLetter(i)}')/format`, { columnWidth: w }));
+  await writeNote(call, s, colLetter(SLOT_COLUMNS.length + 1), [
+    `Meeting times picked on The King's Court ("${form.name}" and any form using this tab).`,
+    "One row per person: sending the form again moves their time. Deleting a row frees that time.",
+    "Only the time is kept here; the answers themselves are emailed, not saved.",
+    "⚠ NEVER rename the columns or this tab.",
+  ]);
+  return true;
 }
 
 export function responseRow(entry, id, received) {

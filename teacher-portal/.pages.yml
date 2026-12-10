@@ -280,6 +280,14 @@ content:
                 label: Also add each response to monday.com
                 type: boolean
                 description: Each form gets its own board, "Teacher Portal" and the form name, made by its first response.
+              - name: closes
+                label: Last day to send it (optional)
+                type: date
+                description: After 11:59 PM Eastern that day the form says it is closed and the service refuses responses.
+              - name: slot_sheet
+                label: Meeting times tab (optional)
+                type: string
+                description: For a "Meeting time (one person per time)" question. The tab in the office workbook where picked times are kept, one row per person. Forms with the same tab name share one set of times. Leave blank for "<form name> times".
               - name: private
                 label: Private (email only)
                 type: boolean
@@ -304,12 +312,12 @@ content:
                     type: select
                     default: Short answer
                     options:
-                      values: [Short answer, Long answer, Email, Phone, Date, Number, Dropdown (pick one), Checkboxes (pick any), Yes/No box]
+                      values: [Short answer, Long answer, Email, Phone, Date, Number, Dropdown (pick one), Checkboxes (pick any), Yes/No box, Meeting time (one person per time)]
                   - name: choices
-                    label: Choices (for Dropdown or Checkboxes)
+                    label: Choices (for Dropdown, Checkboxes or Meeting time)
                     type: string
                     list:
-                      max: 20
+                      max: 40
                     description: One choice per line item, for example "T-shirt size S", "M", "L".
                   - name: required
                     label: Required
