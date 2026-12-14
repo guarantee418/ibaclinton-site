@@ -1,22 +1,14 @@
 {
   "weeks": [
     {
-      "week_start": "2026-12-14",
+      "week_start": "2027-01-05",
       "menu": [
         {
           "day": "Monday",
-          "meal": "Chicken Sandwich & Fries"
+          "meal": "No School"
         },
         {
           "day": "Tuesday",
-          "meal": "Chipotle Bowls"
-        },
-        {
-          "day": "Wednesday",
-          "meal": "Hotdogs & Mac n Cheese"
-        },
-        {
-          "day": "Thursday",
           "meal": "Pizza & Chips",
           "options": [
             "Cheese",
@@ -24,11 +16,20 @@
           ]
         },
         {
-          "day": "Friday"
+          "day": "Wednesday",
+          "meal": "Chicken Alfredo & Green Beans"
+        },
+        {
+          "day": "Thursday",
+          "meal": "Nacho Bowls"
+        },
+        {
+          "day": "Friday",
+          "meal": "Orange Chicken & Fried Rice"
         }
       ],
       "no_school": [
-        "Friday"
+        "Monday"
       ]
     }
   ],
