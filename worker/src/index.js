@@ -44,15 +44,17 @@
 //   Tour sign-ups, inquiries and transcript requests are also copied to Monday.com boards when the
 //   MONDAY_TOKEN secret is set (src/monday.js); {"action":"monday","board":"tour"} makes a board (one per call:
 //   a Worker may make only 50 outside requests at a time).
-//   cron            Mondays 7:00 AM Eastern: homeroom lunch lists to teachers (src/homerooms.js)
+//   cron            Mondays 7:00 AM Eastern: homeroom lunch lists to teachers (src/homerooms.js); on the conference
+//                   day, 7:00 AM Eastern: each family's conference reminder (src/conferences.js reminderMails);
+//                   {"action":"conference_reminders","send":"test","test_to":"..."} sends one sample, "now" the real ones once
 //
 // Microsoft 365 access is delegated: the Worker acts only as the mailbox in MAILBOX
 // (send mail as that user, edit that user's OneDrive files). It never sees a password;
 // it keeps Microsoft's refresh token in KV. See worker/README.md for setup.
 
 import { TABLE as CONF_TABLE, bookingRow, conflict, deleteTestBooking, ensureConferenceTab, parentMail, readBookingDetails, readBookings, scheduleMails, takenSlots, teacherEmail, teacherSlots, normName, normTime,
-  teacherMail, validateBooking } from "./conferences.js";
-import { TABLE as TOUR_TABLE, deleteTestSignup, ensureTourTab, familyMail, officeMail, readSignups, signupRow, takenCounts,
+  teacherMail, validateBooking, reminderDay, reminderMails } from "./conferences.js";
+import { TABLE as TOUR_TABLE, COLUMNS as TOUR_COLUMNS, addMissingColumns as addTourColumns, deleteTestSignup, ensureTourTab, familyMail, officeMail, readSignups, signupRow, takenCounts,
   tourConflict, validateSignup } from "./tours.js";
 import { TABLE as INQUIRY_TABLE, deleteTestInquiry, ensureInquiryTab, familyMail as inquiryFamilyMail, inquiryRow,
   officeMail as inquiryOfficeMail, validateInquiry } from "./inquiries.js";
@@ -128,8 +130,13 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    const week = mondayToSend(new Date(event.scheduledTime));
+    const now = new Date(event.scheduledTime);
+    const week = mondayToSend(now);
     if (week) ctx.waitUntil(homeroomRun(env, week).then((r) => console.log("homerooms", JSON.stringify(r))));
+    // Conference day, 7 AM Eastern: each family's reminder (once; KV remembers it was sent).
+    ctx.waitUntil(loadJson(env.CONF_URL).then((schedule) => reminderDay(schedule, now) ? conferenceReminders(env, schedule) : null)
+      .then((r) => r && console.log("conference reminders", JSON.stringify(r)))
+      .catch((err) => console.error("conference reminders", err && err.message)));
   },
 };
 
@@ -142,6 +149,26 @@ function workbook(token, env) {
 // The menu list on the Homerooms tab (row 6 shows the week's meals from it). Never fails the caller.
 async function refreshMenus(call, env) {
   try { return await homeroomMenus(call, await loadMenu(env)); } catch (err) { console.error("homeroom menus", err); return null; }
+}
+
+// Reminder emails for the conference day (see reminderMails). Sends once per date unless it is a test.
+export async function conferenceReminders(env, schedule, testTo = "") {
+  if (!schedule || !schedule.date) return { ok: false, error: "no conference schedule" };
+  const key = `confremind:${schedule.date}`;
+  if (!testTo && await env.LUNCH_KV.get(key)) return { ok: true, date: schedule.date, already_sent: true };
+  const token = await accessToken(env);
+  if (!token) return { ok: false, error: "not connected" };
+  const bookings = (await readBookingDetails(workbook(token, env))) || [];
+  const mails = reminderMails(schedule, bookings, env, { testTo });
+  // Mark it sent before sending, so a second run in the same hour (two crons around daylight saving) can't double up.
+  if (!testTo) await env.LUNCH_KV.put(key, "sending", { expirationTtl: 60 * 86400 });
+  let sent = 0;
+  for (const m of mails) {
+    const r = await graph(token, "POST", "/me/sendMail", m.mail);
+    if (r.ok) sent++; else console.error("conference reminder", r.status, await r.text());
+  }
+  if (!testTo) await env.LUNCH_KV.put(key, String(sent), { expirationTtl: 60 * 86400 });
+  return { ok: sent === mails.length, date: schedule.date, families: mails.length, sent };
 }
 
 export async function homeroomRun(env, week, testTo = "") {
@@ -381,6 +408,13 @@ async function admin(request, env) {
     const call = workbook(token, env);
     const weeks = await refreshMenus(call, env);
     return json({ ok: true, menu_weeks: weeks, rows: await fixTotals(call) }, 200, {});
+  }
+  if (body.action === "conference_reminders") { // the morning-of reminders: "test" (one sample to test_to) or "now" (once)
+    const send = String(body.send || ""), to = String(body.test_to || "").trim();
+    if (!["test", "now"].includes(send)) return json({ ok: false, error: "send must be test or now" }, 400, {});
+    if (send === "test" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return json({ ok: false, error: "test_to is required for a test" }, 400, {});
+    const schedule = await loadJson(env.CONF_URL);
+    return json(await conferenceReminders(env, schedule, send === "test" ? to : ""), 200, {});
   }
   if (body.action === "conference_allow_late") { // opens one teacher's time for one booking after sign-up closed (a call-in)
     const schedule = await loadJson(env.CONF_URL);
@@ -722,7 +756,12 @@ async function tour(request, env, cors, ctx) {
     const clash = tourConflict(s, signups);
     if (clash) return json({ ok: false, ...clash }, clash.code === "full" ? 409 : 400, cors);
     const id = newOrderId();
-    const row = signupRow(s, id, eastern(new Date(), true));
+    // A table made before the Address / Heard about IBA columns gets them now, so nothing the family typed is lost.
+    let head = signups.head || [];
+    const missing = TOUR_COLUMNS.filter((c) => !head.includes(c));
+    if (head.length && missing.length && await addTourColumns(call, head) === missing.length) head = head.concat(missing);
+    const submitted = eastern(new Date(), true);
+    const row = signupRow(s, id, submitted, head);
     const add = await call("POST", `/tables/${TOUR_TABLE}/rows/add`, { index: null, values: [row] });
     if (!add.ok) {
       console.error("tour workbook", add.status, await add.text());
@@ -735,7 +774,7 @@ async function tour(request, env, cors, ctx) {
       const o = await graph(token, "POST", "/me/sendMail", officeMail(s, id, count, env));
       if (!o.ok) console.error("tour office mail", o.status, await o.text());
     }
-    await later(ctx, addToMonday(env, "tour", row));
+    await later(ctx, addToMonday(env, "tour", signupRow(s, id, submitted)));
     return json({ ok: true, signup_id: id, email_sent: mail.ok }, 200, cors);
   } finally {
     await env.LUNCH_KV.delete(lock);

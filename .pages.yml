@@ -215,6 +215,14 @@ content:
         label: Note
         type: text
         description: Optional extra line for parents, for example where to check in.
+      - name: location
+        label: Where families go
+        type: string
+        description: For example "The school building, 9255 Piscataway Road. Use the main school entrance." Shown on the page and in the confirmation and reminder emails.
+      - name: arrival
+        label: What to do when they arrive
+        type: text
+        description: For example "Check in at the school office, then wait in the chairs in the hallway outside the classroom." Shown on the page and in the confirmation and reminder emails.
       - name: teachers
         label: Teachers
         description: Each teacher gets their own sign-up panel. Type teacher names the same way as on the Teachers tab of the office workbook, so each teacher gets an email for each booking.

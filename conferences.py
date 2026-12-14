@@ -104,6 +104,11 @@ def schedule_data(data):
         "deadline": deadline.astimezone(dt.timezone.utc).isoformat() if deadline else "",
         "deadline_label": _when(deadline) if deadline else "",
         "note": str(data.get("note") or "").strip(),
+        # Where families go and what to do when they get there (Mrs. Mora's 11/19 review): on the page, in the
+        # confirmation email and in the reminder email the morning of.
+        "location": str(data.get("location") or "").strip(),
+        "arrival": str(data.get("arrival") or "").strip(),
+        "break_minutes": max(gap, 0),
         # Every time anyone can book (each teacher's own list is under "slots" on the teacher);
         # the usual day for the page heading.
         "slots": sorted(slots + [x for k, x in extra.items() if k not in {y["id"] for y in slots}], key=lambda x: x["id"]),
@@ -129,10 +134,16 @@ def page_block(data, root, api):
     usual = s["usual"] or {"start": s["slots"][0]["label"], "end": s["slots"][-1]["end"]}
     out = [f'<p class="conf-when">{esc(s["date_label"])}, {esc(usual["start"])} to {esc(usual["end"])}</p>',
            f'<p class="lead">Each conference is {s["minutes"]} minutes. Choose your child’s teacher, then pick an open time.'
-           + (" If you have children in more than one class, book a time with each teacher." if len(s["teachers"]) > 1 else "")
+           + (" If you have children in more than one class, book a time with each teacher; after your first booking, "
+              "the times right before and after it are marked so you can keep your conferences together."
+              if len(s["teachers"]) > 1 else "")
            + "</p>"]
     if s["note"]:
         out.append(f"<p>{esc(s['note'])}</p>")
+    if s["location"] or s["arrival"]:
+        out.append('<p class="conf-where">' + (f'<b>Where:</b> {esc(s["location"])}' if s["location"] else "")
+                   + ("<br>" if s["location"] and s["arrival"] else "")
+                   + (f'<b>When you arrive:</b> {esc(s["arrival"])}' if s["arrival"] else "") + "</p>")
     if s["deadline_label"]:
         out.append(f'<p class="lunch-by">Please sign up by {esc(s["deadline_label"])}.</p>')
     # Without the booking service (or without JavaScript) the page still lists the teachers and times.
