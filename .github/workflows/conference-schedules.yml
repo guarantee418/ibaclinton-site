@@ -8,6 +8,8 @@ name: Send conference schedules to teachers
 #   now   = the real emails, once
 #   final = the real emails again marked "Final list", once, only after online sign-up closes
 #   one   = one teacher's list again (input "teacher"), e.g. after a late booking
+#   reminder-test = one sample of the families' morning-of reminder email, to test_to only
+#   reminders-now = the families' reminder emails now, once (they also go by themselves at 7 AM on the conference day)
 #   allow-late = opens one teacher's time (inputs "teacher" and "time") for one booking for 30 minutes after sign-up
 #           closed; the family's details then go straight to the booking form, never through this public log
 # The log shows counts only, never names.
@@ -15,10 +17,10 @@ on:
   workflow_dispatch:
     inputs:
       send:
-        description: "test, now, final, one (one teacher's list) or allow-late"
+        description: "test, now, final, one (one teacher's list), allow-late, reminder-test or reminders-now"
         required: true
         type: choice
-        options: [test, now, final, one, allow-late]
+        options: [test, now, final, one, allow-late, reminder-test, reminders-now]
       test_to:
         description: "For a test: the one address that gets the samples"
         required: false
@@ -46,6 +48,8 @@ jobs:
         run: |
           case "$SEND" in
             one) body=$(jq -nc --arg t "$TEACHER" '{action:"conference_schedule_one",teacher:$t}') ;;
+            reminder-test) body=$(jq -nc --arg t "$TEST_TO" '{action:"conference_reminders",send:"test",test_to:$t}') ;;
+            reminders-now) body=$(jq -nc '{action:"conference_reminders",send:"now"}') ;;
             allow-late) body=$(jq -nc --arg t "$TEACHER" --arg h "$TIME" '{action:"conference_allow_late",teacher:$t,time:$h}') ;;
             *) body=$(jq -nc --arg s "$SEND" --arg t "$TEST_TO" '{action:"conference_schedules",send:$s,test_to:$t}') ;;
           esac

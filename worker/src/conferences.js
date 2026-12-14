@@ -130,7 +130,9 @@ export function parentMail(b, schedule, id, env) {
     `${e(schedule.date_label)}, ${e(b.slot.label)} to ${e(b.slot.end)}<br>` +
     `About: ${e(b.student)}</p>` +
     (b.notes ? `<p>You mentioned: ${e(b.notes)}</p>` : "") +
-    `<p>Booking number ${e(id)}. Please check in at the school office when you arrive. To change or cancel, ` +
+    whereHtml(schedule) +
+    `<p>Booking number ${e(id)}. ${schedule.arrival ? "" : "Please check in at the school office when you arrive. "}` +
+    `We'll send a reminder the morning of the conferences. To change or cancel, ` +
     `please call the office at (301) 856-1616 or reply to this email.</p>` +
     `<p>Gratefully,<br>${e(env.SIGNATURE || "Independent Baptist Academy").replace(/\n/g, "<br>")}</p>`;
   const message = {
@@ -161,6 +163,69 @@ export function teacherMail(b, schedule, id, to, name, env) {
   };
   if (env.REPLY_TO) message.replyTo = [{ emailAddress: { address: env.REPLY_TO } }];
   return { message, saveToSentItems: true };
+}
+
+// Where to go and what to do on arrival, as the office typed them in the editor ("" when neither is set).
+function whereHtml(schedule) {
+  const e = escapeHtml, loc = String(schedule.location || "").trim(), arr = String(schedule.arrival || "").trim();
+  if (!loc && !arr) return "";
+  return `<p style="margin:12px 0">` + (loc ? `<b>Where:</b> ${e(loc)}` : "") + (loc && arr ? "<br>" : "") +
+    (arr ? `<b>When you arrive:</b> ${e(arr).replace(/\n/g, "<br>")}` : "") + `</p>`;
+}
+
+// The morning-of reminder (Mrs. Mora's 11/19 review): one email per parent email with every conference that
+// email has booked that day, in time order, plus where to go and what to do on arrival. In a test, only the
+// first family's email is made, and it goes to testTo.
+export function reminderMails(schedule, bookings, env, { testTo = "" } = {}) {
+  const e = escapeHtml;
+  const order = new Map((schedule.slots || []).map((x, i) => [normTime(x.label), i]));
+  const ends = new Map((schedule.slots || []).map((x) => [normTime(x.label), x.end]));
+  const names = new Map((schedule.teachers || []).map((t) => [normName(t.name), t]));
+  const families = new Map();
+  for (const b of bookings || []) {
+    if (b.date && b.date !== schedule.date) continue;
+    const to = String(b.email || "").trim().toLowerCase();
+    if (!/^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/.test(to)) continue;
+    if (!families.has(to)) families.set(to, []);
+    families.get(to).push(b);
+  }
+  const mails = [];
+  for (const [to, list] of families) {
+    list.sort((a, b) => (order.get(a.time) ?? 99) - (order.get(b.time) ?? 99));
+    const parent = list.find((b) => b.parent)?.parent || "";
+    const items = list.map((b) => {
+      const t = names.get(b.teacher);
+      return `<li><b>${e(b.time)}${ends.get(b.time) ? ` to ${e(ends.get(b.time))}` : ""}</b>: ${e(t ? t.name : b.teacher)}` +
+        (t && t.subject ? ` (${e(t.subject)})` : "") + (b.student ? `, about ${e(b.student)}` : "") + `</li>`;
+    }).join("");
+    const content =
+      (testTo ? `<p style="color:#b00"><b>TEST: this would go to ${e(to)}.</b></p>` : "") +
+      `<p>${parent ? `Dear ${e(parent)},` : "Good morning,"}</p>` +
+      `<p>This is a reminder of your parent-teacher ${list.length === 1 ? "conference" : "conferences"} today, ` +
+      `${e(schedule.date_label)}:</p><ul>${items}</ul>` +
+      whereHtml(schedule) +
+      (schedule.arrival ? "" : `<p>Please check in at the school office when you arrive.</p>`) +
+      `<p>If you can't make it, please call the office at (301) 856-1616 or reply to this email.</p>` +
+      `<p>Gratefully,<br>${e(env.SIGNATURE || "Independent Baptist Academy").replace(/\n/g, "<br>")}</p>`;
+    const message = {
+      subject: `${testTo ? "TEST: " : ""}Reminder: your parent-teacher ${list.length === 1 ? "conference is" : "conferences are"} today`,
+      body: { contentType: "HTML", content },
+      toRecipients: [{ emailAddress: { address: testTo || to, name: testTo ? "" : parent } }],
+    };
+    if (env.REPLY_TO) message.replyTo = [{ emailAddress: { address: env.REPLY_TO } }];
+    mails.push({ count: list.length, mail: { message, saveToSentItems: true } });
+    if (testTo) break;
+  }
+  return mails;
+}
+
+// The conference date to remind about, if `now` is 7 AM Eastern on that day; else "".
+export function reminderDay(schedule, now) {
+  if (!schedule || !schedule.date) return "";
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "numeric", hourCycle: "h23",
+  }).formatToParts(now).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}` === schedule.date && Number(p.hour) === 7 ? schedule.date : "";
 }
 
 // Every booking row with its details (admin: each teacher's day), or null when the table isn't there yet.
