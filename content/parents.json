@@ -120,6 +120,11 @@
       "section": "supply-lists"
     },
     {
+      "title": "Articles for Parents",
+      "description": "Encouragement from Pastor Schmidley and our teachers.",
+      "section": "articles"
+    },
+    {
       "title": "Family and Student Referral",
       "description": "Pastoral and administrator's referral for new enrollees. ",
       "section": "refer"
@@ -505,6 +510,12 @@
         "closed": false
       },
       "anchor": "traffic"
+    },
+    {
+      "title": "Articles for Parents",
+      "text": "<p>Short articles from Pastor Schmidley and our teachers to encourage you at home: social media, peer pressure, standing for Christ, chapel recaps and more. The newest is first.</p>",
+      "posts": [],
+      "anchor": "articles"
     },
     {
       "title": "Family and Student Referral ",

@@ -430,3 +430,4 @@ form.info label.lunch-week-pick{font-weight:700}
 .tp-meeting summary:focus-visible{outline:3px solid var(--navy);outline-offset:2px;border-radius:12px}
 .tp-meeting .tp-date{display:inline-block;margin-right:8px;background:var(--cream);color:var(--navy-d);font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px}
 .tp-notes{padding:0 18px 16px;border-top:1px solid var(--line)}
+.kc-post .tp-notes p.kc-post-by{margin:12px 0 0;font-style:italic;font-weight:700;color:var(--navy)}

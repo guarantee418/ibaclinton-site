@@ -229,6 +229,39 @@ def announcement_slides(items, ids, root, today=None, file_url=None):
             + '</div></li>')
     return out
 
+def posts_html(items, file_url):
+    """Articles or devotions typed in the editor (a section's "posts"), newest first, the newest one open:
+    date, title, author, text and an optional file. Used for parent articles on The Kings' Corner and the weekly
+    staff devotions on the Teacher Portal (teachers.py). A post marked "Hide for now" is left out."""
+    rows = []
+    for m in items or []:
+        if not isinstance(m, dict) or m.get("hidden"):
+            continue
+        title, author = esc(m.get("title")), esc(m.get("author"))
+        try:
+            d = lunch.dt.date.fromisoformat(str(m.get("date") or "")[:10])
+            when = f"{d:%B} {d.day}, {d.year}"
+        except ValueError:
+            when = ""
+        name = pathlib.PurePosixPath(str(m.get("file") or "")).name
+        attach = file_url(name) if name else ""
+        text = clean_html(m.get("text"))
+        if not title or not (text or attach):
+            continue
+        rows.append((str(m.get("date") or "")[:10], title, when, author, text, attach, esc(m.get("file_title"))))
+    if not rows:
+        return ""
+    rows.sort(key=lambda r: r[0], reverse=True)
+    out = []
+    for i, (_, title, when, author, text, attach, file_title) in enumerate(rows):
+        link = (f'<ul class="docs"><li><a href="{attach}">{file_title or "Open the printable copy"}</a></li></ul>'
+                if attach else "")
+        head = (f'<span class="tp-date">{when}</span> ' if when else "") + title
+        by = f'<p class="kc-post-by">By {author}</p>' if author else ""
+        out.append(f'<details class="tp-meeting kc-post"{" open" if i == 0 else ""}><summary>{head}</summary>'
+                   f'<div class="tp-notes">{by}{text}{link}</div></details>')
+    return '<div class="tp-meetings kc-posts">' + "".join(out) + "</div>"
+
 def parents_extras(s, root):
     """The parents page's own forms, switched on per section in the editor."""
     extra = ""
@@ -289,8 +322,9 @@ def portal_block(data, root, name, extras, file_url=None, form_endpoint="", grou
         extra += forms.form_html(s, root, LUNCH_API, form_ids, form_endpoint)  # a form the office added (forms.py)
         # Tiles are sorted by what their section is for: a form or a sign-up page, or something to read.
         s["_task"] = bool(extra.strip()) or any(p in json.dumps([s.get("text"), s.get("links")]) for p in SIGNUP_PAGES)
+        posts = posts_html(s.get("posts"), file_url)  # articles or devotions: something to read, not a form
         blocks.append(f'<div class="block" id="{s["_id"]}"><h2>{esc(s["title"])}</h2>'
-                      f'{clean_html(s.get("text"))}{docs_list(s.get("links"), root, file_url)}{extra}</div>')
+                      f'{clean_html(s.get("text"))}{posts}{docs_list(s.get("links"), root, file_url)}{extra}</div>')
 
     # A tile opens a section (its page link name) or goes to a full https:// address.
     # A tile whose section no longer exists is left out, so no tile is a dead link; a section that no tile opens
