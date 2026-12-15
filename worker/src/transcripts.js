@@ -57,14 +57,16 @@ export async function ensureTranscriptTab(call) {
 // What the page needs to show: the fees and whether alumni can pay online.
 export function settings(env) {
   return { fee_alumni: fee(env.TRANSCRIPT_FEE_ALUMNI), fee_student: fee(env.TRANSCRIPT_FEE_STUDENT),
-    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL), card: cardPay(env) };
+    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL), card: cardPay(env), card_test: cardTest(env) };
 }
 
-// Whether alumni pay by card inside the form (North Embedded Checkout).
-export function cardPay(env) {
-  return String(env.TRANSCRIPT_CARD || "").trim() === "on" && !!env.NORTH_API_KEY && !!env.NORTH_CHECKOUT_ID &&
-    !!env.NORTH_PROFILE_ID && fee(env.TRANSCRIPT_FEE_ALUMNI) > 0;
-}
+// Card payments inside the form (North Embedded Checkout). TRANSCRIPT_CARD: "on" = every alumni request pays by card;
+// "test" = only requests from the page opened with ?cardtest (everyone else keeps the pay link); anything else = off.
+const cardMode = (env) => String(env.TRANSCRIPT_CARD || "").trim();
+const cardReady = (env) => !!env.NORTH_API_KEY && !!env.NORTH_CHECKOUT_ID && !!env.NORTH_PROFILE_ID &&
+  fee(env.TRANSCRIPT_FEE_ALUMNI) > 0;
+export function cardPay(env) { return cardMode(env) === "on" && cardReady(env); }
+export function cardTest(env) { return cardMode(env) === "test" && cardReady(env); }
 
 // What an alumnus is charged by card: the total with the card fee, or the fee itself.
 export function cardAmount(env) {
@@ -74,7 +76,7 @@ export function cardAmount(env) {
 
 // Whether this request is paid by card before it is saved.
 export function needsCard(q, env) {
-  return q.who === "alumni" && cardPay(env);
+  return q.who === "alumni" && (cardPay(env) || (cardTest(env) && q.card_test === true));
 }
 
 const NORTH = "https://checkout.north.com";
@@ -120,7 +122,7 @@ export function validateRequest(body, now) {
     delivery: str(body.delivery, 10), send_to: str(body.send_to, 150), attention: str(body.attention, 120),
     street: str(body.street, 120), street2: str(body.street2, 120), city: str(body.city, 60), state: str(body.state, 2).toUpperCase(),
     zip: str(body.zip, 10), recipient_email: str(body.recipient_email, 120).toLowerCase(), notes: str(body.notes, 500),
-    consent: body.consent === true, signature: str(body.signature, 120),
+    consent: body.consent === true, signature: str(body.signature, 120), card_test: body.card_test === true,
   };
   if (!q.first || !q.last) return { error: "Please enter the student's first and last name" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(q.birth) || !(Date.parse(q.birth) < now) || q.birth < "1940-01-01") {

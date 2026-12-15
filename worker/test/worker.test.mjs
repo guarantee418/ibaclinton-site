@@ -766,7 +766,7 @@ test("POST /transcript end to end: saves the row (adding the tab), emails the re
   const bad = await worker.fetch(trpost({ ...TR, signature: "" }), { ...TRENV, LUNCH_KV: kv({ ms_refresh: "rt1" }) });
   assert.equal(bad.status, 400);
   const get = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://guarantee418.github.io" } }), TRENV);
-  assert.deepEqual(await get.json(), { ok: true, fee_alumni: 10, fee_student: 10, pay_url: "", pay_total: 0, card: false });
+  assert.deepEqual(await get.json(), { ok: true, fee_alumni: 10, fee_student: 10, pay_url: "", pay_total: 0, card: false, card_test: false });
   const stranger = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://evil.test" } }), TRENV);
   assert.equal(stranger.status, 403);
 });
@@ -813,6 +813,13 @@ test("transcript card payment: checkout opens, only an Approved payment saves th
   const again = await (await worker.fetch(trpost({ ...TR, pay_token: TOKEN }), env)).json();
   assert.equal(again.request_id, out.request_id);
   assert.equal(calls.filter((c) => c.url.includes("/rows/add")).length, 1);
+  // Test mode: only requests marked card_test pay by card; the rest keep the old way.
+  const TEST = { ...env, TRANSCRIPT_CARD: "test" };
+  const tg = await (await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://guarantee418.github.io" } }), TEST)).json();
+  assert.deepEqual([tg.card, tg.card_test], [false, true]);
+  const plain = await worker.fetch(trpost({ ...TR, email: "other@example.com" }), TEST);
+  assert.equal(plain.status, 200); assert.equal((await plain.json()).paid, false);
+  assert.equal((await worker.fetch(trpost({ ...TR, email: "third@example.com", card_test: true }), TEST)).status, 402);
   // A current student never goes through the card.
   const kid = { ...TR, who: "student", grade: "11", relation: "parent", requester_name: "Lee Smith" };
   assert.equal((await worker.fetch(trpost(kid), env)).status, 200);

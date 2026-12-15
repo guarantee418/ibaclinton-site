@@ -7,6 +7,9 @@
   var status = document.getElementById("tr-status");
   var done = document.getElementById("tr-done");
   var fees = null;
+  // Card form for everyone (fees.card), or only on this page opened with ?cardtest while the office tests it.
+  var cardTest = /[?&]cardtest\b/.test(location.search);
+  function card() { return !!fees && (fees.card || (fees.card_test && cardTest)); }
   f.hidden = false;
 
   function esc(s) {
@@ -27,7 +30,7 @@
     if (!fees || !line) return;
     var parts = [];
     if (fees.fee_student) parts.push("Current students: " + money(fees.fee_student) + ", added to your Gradelink account.");
-    if (fees.fee_alumni) parts.push("Alumni: " + money(fees.fee_alumni) + ((fees.pay_url || fees.card) ? ", paid online as the last step of this form" + (fees.pay_total > fees.fee_alumni ? " (" + money(fees.pay_total) + " with the card processing fee)." : ".") : ", collected by the school office."));
+    if (fees.fee_alumni) parts.push("Alumni: " + money(fees.fee_alumni) + ((fees.pay_url || card()) ? ", paid online as the last step of this form" + (fees.pay_total > fees.fee_alumni ? " (" + money(fees.pay_total) + " with the card processing fee)." : ".") : ", collected by the school office."));
     line.textContent = parts.length ? parts.join(" ") + " We send the transcript once the fee is paid." : "There is no fee for transcripts.";
     var later = document.getElementById("tr-pay-later"), link = document.getElementById("tr-pay-later-link");
     if (later && link && fees.fee_alumni && fees.pay_url) {
@@ -39,9 +42,9 @@
 
   // Alumni who pay online see that paying is the next step before they press the button.
   function submitLabel() {
-    if (who() === "alumni" && fees && fees.fee_alumni && (fees.pay_url || fees.card))
-      return (fees.card ? "Continue to payment (" : "Submit and pay ") +
-        money(fees.pay_total > fees.fee_alumni ? fees.pay_total : fees.fee_alumni) + (fees.card ? ")" : "");
+    if (who() === "alumni" && fees && fees.fee_alumni && (fees.pay_url || card()))
+      return (card() ? "Continue to payment (" : "Submit and pay ") +
+        money(fees.pay_total > fees.fee_alumni ? fees.pay_total : fees.fee_alumni) + (card() ? ")" : "");
     return "Submit request";
   }
 
@@ -93,7 +96,7 @@
 
     var btn = f.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Sending…";
-    if (w === "alumni" && fees && fees.card) startCard(b, btn);
+    if (w === "alumni" && card()) { if (!fees.card) b.card_test = true; startCard(b, btn); }
     else send(b, btn);
   });
 
