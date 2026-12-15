@@ -180,6 +180,45 @@ content:
                 pattern:
                   regex: "^(https://.*)?$"
                   message: "Paste the full link, starting with https://"
+          - name: posts
+            label: Articles or devotions (optional)
+            type: object
+            description: Weekly devotions for faculty and staff, or other articles. Shown newest first, the newest one open. Add one per article; turn on "Hide for now" to take one down without deleting it.
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{date} {title}"
+            fields:
+              - name: date
+                label: Date
+                type: date
+                required: true
+                options:
+                  format: yyyy-MM-dd
+              - name: title
+                label: Title
+                type: string
+                required: true
+              - name: author
+                label: Written by (optional)
+                type: string
+                description: For example "Pastor Schmidley". Shown as "By ..." under the title.
+              - name: text
+                label: Text
+                type: rich-text
+              - name: file
+                label: File (optional)
+                type: file
+                description: A printable copy (optional).
+                options:
+                  extensions: [pdf, doc, docx]
+              - name: file_title
+                label: Link text for the file (optional)
+                type: string
+                description: Leave blank for "Open the printable copy".
+              - name: hidden
+                label: Hide for now
+                type: boolean
           - name: meetings
             label: Meeting notes (optional)
             type: object
