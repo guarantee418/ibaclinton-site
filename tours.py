@@ -66,7 +66,8 @@ def page_block(data, root, api):
     # Without the sign-up service (or without JavaScript) the page still lists the tours.
     items = "".join(f'<li data-id="{t["id"]}"><b>{esc(t["label"])}</b>'
                     + (f'<span>{esc(t["note"])}</span>' if t["note"] else "") + "</li>" for t in upcoming)
-    out.append(f'<div id="tour-app" data-api="{esc(api)}" data-schedule="{root}tours/schedule.json">'
+    out.append(f'<div id="tour-app" data-api="{esc(api)}" data-schedule="{root}tours/schedule.json" '
+               f'data-tours="{html.escape(json.dumps({"tours": upcoming}))}">'
                f'<h2>Upcoming tours</h2><ul class="tour-list">{items}</ul><div id="tour-panel"></div></div>')
     if api:
         out.append('<noscript><p class="notice">Signing up online needs JavaScript. Please call the office at '

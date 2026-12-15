@@ -721,11 +721,20 @@ async function bookingsOrTab(call) {
 // ------------------------------------------------------------------ school tours
 async function tours(env, cors) {
   if (!cors["Access-Control-Allow-Origin"]) return json({ ok: false, error: "Not allowed" }, 403, cors);
+  // The counts are kept for a minute (KV), so most visitors don't wait for Microsoft sign-in and the
+  // workbook read (2-5 seconds). A sign-up clears them; an office edit in the workbook shows within a minute.
+  // Every sign-up is checked against the workbook itself, so a count a minute old can't overbook a tour.
+  const kept = await env.LUNCH_KV.get(TOURS_TAKEN, "json");
+  if (kept) return json({ ok: true, taken: kept }, 200, cors);
   const schedule = await loadJson(env.TOUR_URL);
   const token = await accessToken(env);
   if (!token) return json({ ok: false, error: "Online sign-up isn't connected yet" }, 503, cors);
-  return json({ ok: true, taken: takenCounts(schedule, await signupsOrTab(workbook(token, env))) }, 200, cors);
+  const taken = takenCounts(schedule, await signupsOrTab(workbook(token, env)));
+  await env.LUNCH_KV.put(TOURS_TAKEN, JSON.stringify(taken), { expirationTtl: 60 });
+  return json({ ok: true, taken }, 200, cors);
 }
+
+const TOURS_TAKEN = "tours-taken";
 
 async function tour(request, env, cors, ctx) {
   if (!cors["Access-Control-Allow-Origin"]) return json({ ok: false, error: "Not allowed" }, 403, cors);
@@ -756,7 +765,10 @@ async function tour(request, env, cors, ctx) {
     const call = workbook(token, env);
     const signups = await signupsOrTab(call);
     const clash = tourConflict(s, signups);
-    if (clash) return json({ ok: false, ...clash }, clash.code === "full" ? 409 : 400, cors);
+    if (clash) {
+      if (clash.code === "full") await env.LUNCH_KV.delete(TOURS_TAKEN); // the page reloads the counts next
+      return json({ ok: false, ...clash }, clash.code === "full" ? 409 : 400, cors);
+    }
     const id = newOrderId();
     // A table made before the Address / Heard about IBA columns gets them now, so nothing the family typed is lost.
     let head = signups.head || [];
@@ -769,6 +781,7 @@ async function tour(request, env, cors, ctx) {
       console.error("tour workbook", add.status, await add.text());
       return json({ ok: false, error: "We couldn't save your sign-up" }, 502, cors);
     }
+    await env.LUNCH_KV.delete(TOURS_TAKEN);
     const count = takenCounts(schedule, signups)[s.tour.id] + 1 || 1;
     const mail = await graph(token, "POST", "/me/sendMail", familyMail(s, id, env));
     if (!mail.ok) console.error("tour mail", mail.status, await mail.text());

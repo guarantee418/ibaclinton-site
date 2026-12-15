@@ -8,6 +8,9 @@
   var list = app.querySelector(".tour-list");
   var panel = document.getElementById("tour-panel");
   var schedule = null, taken = null, loadError = false, done = {}, open = null;
+  // The tours come with the page (data-tours), so the Sign up buttons show at once; the open-spot counts
+  // from the sign-up service fill in when they arrive (it can take a few seconds).
+  try { schedule = JSON.parse(app.getAttribute("data-tours") || "null"); } catch (e) { schedule = null; }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -24,7 +27,8 @@
     }).catch(function () { loadError = true; });
   }
 
-  function render(message) {
+  // keepForm: leave a sign-up form that is already open as it is (counts arriving must not wipe what was typed).
+  function render(message, keepForm) {
     var tours = schedule.tours.filter(function (t) { return Date.now() < Date.parse(t.starts); });
     if (!tours.length) {
       list.innerHTML = "";
@@ -35,6 +39,10 @@
       var n = left(t), status, button = "";
       if (done[t.id]) status = '<span class="tour-status ok">You’re signed up</span>';
       else if (loadError) status = '<span class="tour-status">Open spots unknown</span>';
+      else if (!taken && !closed(t)) {
+        status = '<span class="tour-status">Checking open spots…</span>';
+        button = '<button type="button" class="btn tour-pick" data-id="' + esc(t.id) + '">Sign up</button>';
+      }
       else if (!n) status = '<span class="tour-status full">Full</span>';
       else if (closed(t)) status = '<span class="tour-status full">Sign-up closed</span>';
       else {
@@ -45,6 +53,7 @@
         (t.note ? "<span>" + esc(t.note) + "</span>" : "") + status + "</div>" + button + "</li>";
     }).join("");
     var t = open && tours.filter(function (x) { return x.id === open; })[0];
+    if (keepForm && t && document.getElementById("tour-form")) return;
     if (loadError) {
       panel.innerHTML = '<div class="notice err">We couldn’t load the open spots. Please reload the page in a minute, or call the office at <a href="tel:3018561616">(301) 856-1616</a>.</div>';
     } else if (t && done[t.id]) {
@@ -204,6 +213,7 @@
         .then(function (d) {
           if (d.ok) {
             done[t.id] = { email_sent: d.email_sent };
+            taken = taken || {};
             taken[t.id] = (taken[t.id] || 0) + 1;
             render();
             panel.scrollIntoView({ block: "start" });
@@ -231,8 +241,10 @@
     if (first) first.focus({ preventScroll: true });
   });
 
-  Promise.all([
-    fetch(app.getAttribute("data-schedule"), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) { schedule = s; }),
-    loadTaken()
-  ]).then(function () { render(); }).catch(function () { /* the plain list of tours stays */ });
+  if (schedule) render();
+  // The published list may be newer than a page kept in a browser's cache; the counts come from the service.
+  var fresh = fetch(app.getAttribute("data-schedule"), { cache: "no-store" }).then(function (r) { return r.json(); })
+    .then(function (s) { schedule = s; if (taken || loadError) render(null, true); })
+    .catch(function () { /* keep the tours that came with the page */ });
+  Promise.all([fresh, loadTaken()]).then(function () { if (schedule) render(null, true); });
 })();
