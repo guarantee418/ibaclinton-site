@@ -11,6 +11,50 @@
       "deadline": "2027-01-27T20:00:00+00:00",
       "deadline_label": "Wednesday, January 27 at 3:00 PM",
       "note": ""
+    },
+    {
+      "id": "2027-02-02-1000",
+      "date": "2027-02-02",
+      "time": "10:00 AM",
+      "label": "Tuesday, February 2, 2027 at 10:00 AM",
+      "starts": "2027-02-02T15:00:00+00:00",
+      "spots": 5,
+      "deadline": "2027-02-01T20:00:00+00:00",
+      "deadline_label": "Monday, February 1 at 3:00 PM",
+      "note": ""
+    },
+    {
+      "id": "2027-02-09-1000",
+      "date": "2027-02-09",
+      "time": "10:00 AM",
+      "label": "Tuesday, February 9, 2027 at 10:00 AM",
+      "starts": "2027-02-09T15:00:00+00:00",
+      "spots": 5,
+      "deadline": "2027-02-08T20:00:00+00:00",
+      "deadline_label": "Monday, February 8 at 3:00 PM",
+      "note": ""
+    },
+    {
+      "id": "2027-02-16-1000",
+      "date": "2027-02-16",
+      "time": "10:00 AM",
+      "label": "Tuesday, February 16, 2027 at 10:00 AM",
+      "starts": "2027-02-16T15:00:00+00:00",
+      "spots": 5,
+      "deadline": "2027-02-12T20:00:00+00:00",
+      "deadline_label": "Friday, February 12 at 3:00 PM",
+      "note": ""
+    },
+    {
+      "id": "2027-02-23-1000",
+      "date": "2027-02-23",
+      "time": "10:00 AM",
+      "label": "Tuesday, February 23, 2027 at 10:00 AM",
+      "starts": "2027-02-23T15:00:00+00:00",
+      "spots": 5,
+      "deadline": "2027-02-22T20:00:00+00:00",
+      "deadline_label": "Monday, February 22 at 3:00 PM",
+      "note": ""
     }
   ]
 }
