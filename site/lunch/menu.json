@@ -1,54 +1,54 @@
 {
-  "week_start": "2026-12-14",
-  "week_end": "2026-12-18",
-  "week_label": "December 14 \u2013 17",
-  "deadline": "2026-12-11T14:00:00+00:00",
-  "deadline_label": "Friday, December 11 at 9:00 AM",
-  "deadline_short": "Fri 12/11, 9 AM",
+  "week_start": "2027-01-04",
+  "week_end": "2027-01-08",
+  "week_label": "January 5 \u2013 8",
+  "deadline": "2027-01-01T14:00:00+00:00",
+  "deadline_label": "Friday, January 1 at 9:00 AM",
+  "deadline_short": "Fri 1/1, 9 AM",
   "note": "",
   "graphic": "",
   "days": [
     {
-      "key": "mon",
-      "day": "Monday",
-      "meal": "Chicken Sandwich & Fries",
-      "options": [],
-      "date": "2026-12-14",
-      "date_label": "Dec 14"
-    },
-    {
       "key": "tue",
       "day": "Tuesday",
-      "meal": "Chipotle Bowls",
-      "options": [],
-      "date": "2026-12-15",
-      "date_label": "Dec 15"
-    },
-    {
-      "key": "wed",
-      "day": "Wednesday",
-      "meal": "Hotdogs & Mac n Cheese",
-      "options": [],
-      "date": "2026-12-16",
-      "date_label": "Dec 16"
-    },
-    {
-      "key": "thu",
-      "day": "Thursday",
       "meal": "Pizza & Chips",
       "options": [
         "Cheese",
         "Pepperoni"
       ],
-      "date": "2026-12-17",
-      "date_label": "Dec 17"
+      "date": "2027-01-05",
+      "date_label": "Jan 5"
+    },
+    {
+      "key": "wed",
+      "day": "Wednesday",
+      "meal": "Chicken Alfredo & Green Beans",
+      "options": [],
+      "date": "2027-01-06",
+      "date_label": "Jan 6"
+    },
+    {
+      "key": "thu",
+      "day": "Thursday",
+      "meal": "Nacho Bowls",
+      "options": [],
+      "date": "2027-01-07",
+      "date_label": "Jan 7"
+    },
+    {
+      "key": "fri",
+      "day": "Friday",
+      "meal": "Orange Chicken & Fried Rice",
+      "options": [],
+      "date": "2027-01-08",
+      "date_label": "Jan 8"
     }
   ],
   "no_school": [
     {
-      "day": "Friday",
-      "date": "2026-12-18",
-      "date_label": "Dec 18"
+      "day": "Monday",
+      "date": "2027-01-04",
+      "date_label": "Jan 4"
     }
   ],
   "prices": {
@@ -141,56 +141,56 @@
   ],
   "weeks": [
     {
-      "week_start": "2026-12-14",
-      "week_end": "2026-12-18",
-      "week_label": "December 14 \u2013 17",
-      "deadline": "2026-12-11T14:00:00+00:00",
-      "deadline_label": "Friday, December 11 at 9:00 AM",
-      "deadline_short": "Fri 12/11, 9 AM",
+      "week_start": "2027-01-04",
+      "week_end": "2027-01-08",
+      "week_label": "January 5 \u2013 8",
+      "deadline": "2027-01-01T14:00:00+00:00",
+      "deadline_label": "Friday, January 1 at 9:00 AM",
+      "deadline_short": "Fri 1/1, 9 AM",
       "note": "",
       "graphic": "",
       "days": [
         {
-          "key": "mon",
-          "day": "Monday",
-          "meal": "Chicken Sandwich & Fries",
-          "options": [],
-          "date": "2026-12-14",
-          "date_label": "Dec 14"
-        },
-        {
           "key": "tue",
           "day": "Tuesday",
-          "meal": "Chipotle Bowls",
-          "options": [],
-          "date": "2026-12-15",
-          "date_label": "Dec 15"
-        },
-        {
-          "key": "wed",
-          "day": "Wednesday",
-          "meal": "Hotdogs & Mac n Cheese",
-          "options": [],
-          "date": "2026-12-16",
-          "date_label": "Dec 16"
-        },
-        {
-          "key": "thu",
-          "day": "Thursday",
           "meal": "Pizza & Chips",
           "options": [
             "Cheese",
             "Pepperoni"
           ],
-          "date": "2026-12-17",
-          "date_label": "Dec 17"
+          "date": "2027-01-05",
+          "date_label": "Jan 5"
+        },
+        {
+          "key": "wed",
+          "day": "Wednesday",
+          "meal": "Chicken Alfredo & Green Beans",
+          "options": [],
+          "date": "2027-01-06",
+          "date_label": "Jan 6"
+        },
+        {
+          "key": "thu",
+          "day": "Thursday",
+          "meal": "Nacho Bowls",
+          "options": [],
+          "date": "2027-01-07",
+          "date_label": "Jan 7"
+        },
+        {
+          "key": "fri",
+          "day": "Friday",
+          "meal": "Orange Chicken & Fried Rice",
+          "options": [],
+          "date": "2027-01-08",
+          "date_label": "Jan 8"
         }
       ],
       "no_school": [
         {
-          "day": "Friday",
-          "date": "2026-12-18",
-          "date_label": "Dec 18"
+          "day": "Monday",
+          "date": "2027-01-04",
+          "date_label": "Jan 4"
         }
       ]
     }

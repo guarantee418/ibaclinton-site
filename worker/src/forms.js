@@ -33,6 +33,7 @@ export function validateResponse(body, forms, now = Date.now()) {
     return { error: "This form isn't on the website any more; please reload the page" };
   }
   if (form.closed) return { error: "This form isn't taking responses right now" };
+  if (form.closes && now > closesAt(form.closes)) return { error: `This form closed on ${usDate(form.closes)}` };
   if (str(body.version, 20) !== form.version) return { error: "This form changed; please reload the page and fill it out again" };
   const name = str(body.name, 120).replace(/\s+/g, " "), email = str(body.email, 120).toLowerCase();
   if (!name) return { error: "Please enter your name" };
@@ -50,7 +51,7 @@ export function validateResponse(body, forms, now = Date.now()) {
       v = raw === true || /^(yes|true|on)$/i.test(str(raw, 5)) ? "Yes" : "";
     } else {
       v = str(raw, q.type === "long" ? 4000 : 200);
-      if (v && q.type === "choice") {
+      if (v && (q.type === "choice" || q.type === "slot")) {
         v = q.choices.find((c) => c.toLowerCase() === v.toLowerCase()) || "";
         if (!v) return { error: `Please choose an answer for "${q.label}"` };
       }
@@ -70,6 +71,65 @@ export function validateResponse(body, forms, now = Date.now()) {
     answers.push(v);
   }
   return { form, entry: { name, email, answers } };
+}
+
+// A form's last day ends at 11:59 PM Eastern (standard or daylight time, whichever applies that day).
+export function closesAt(day) {
+  const noon = new Date(`${day}T12:00:00Z`);
+  const ny = new Date(noon.toLocaleString("en-US", { timeZone: "America/New_York" }));
+  const offset = Math.round((noon - ny) / 3600000); // 5 in winter, 4 in summer
+  return Date.parse(`${day}T23:59:59Z`) + offset * 3600000;
+}
+function usDate(day) { const [y, m, d] = day.split("-"); return `${+m}/${+d}/${y}`; }
+
+// ------------------------------------------------------------------ meeting times (forms.py "slot" questions)
+// A form with a "Meeting time (one person per time)" question books it on its own tab (slot_sheet; forms sharing a
+// tab share the times): one row per person (by email), so sending the form again moves their time.
+export const SLOT_COLUMNS = ["Booked", "Response #", "Name", "Email", "Form", "Meeting time"];
+export function slotAnswer(form, entry) {
+  const i = form.questions.findIndex((q) => q.type === "slot");
+  return i < 0 ? "" : entry.answers[i] || "";
+}
+// Rows on the tab: [{ index, email, slot }], or null when the tab can't be read. No tab yet = no rows.
+export async function readSlots(call, form) {
+  const r = await call("GET", `/tables/${encodeURIComponent(form.slot_table)}/rows?$select=values`);
+  if (r.status === 404) return [];
+  if (!r.ok) return null;
+  return ((await r.json()).value || []).map((row, index) => {
+    const v = (row.values || [[]])[0];
+    return { index, email: String(v[3] || "").trim().toLowerCase(), slot: String(v[5] || "").trim() };
+  }).filter((x) => x.slot);
+}
+export function slotTaken(rows, slot, email) {
+  return rows.some((x) => x.slot.toLowerCase() === slot.toLowerCase() && x.email !== email);
+}
+export async function bookSlot(call, form, entry, id, received, rows) {
+  const slot = slotAnswer(form, entry);
+  const values = [[received, id, text(entry.name), entry.email, form.name, slot]];
+  const t = encodeURIComponent(form.slot_table);
+  const mine = rows.find((x) => x.email === entry.email);
+  if (mine) return (await call("PATCH", `/tables/${t}/rows/itemAt(index=${mine.index})`, { values })).ok;
+  let add = await call("POST", `/tables/${t}/rows/add`, { index: null, values });
+  if (add.status === 404 && await makeSlotTab(call, form)) add = await call("POST", `/tables/${t}/rows/add`, { index: null, values });
+  return add.ok;
+}
+async function makeSlotTab(call, form) {
+  const s = `/worksheets/${encodeURIComponent(form.slot_sheet)}`, last = colLetter(SLOT_COLUMNS.length - 1);
+  if (!(await call("POST", "/worksheets/add", { name: form.slot_sheet })).ok) {
+    await new Promise((ok) => setTimeout(ok, WAIT.ms)); // another response may be making it right now
+    return (await call("GET", `/tables/${encodeURIComponent(form.slot_table)}/headerRowRange?$select=values`)).ok;
+  }
+  await must(call("PATCH", `${s}/range(address='A1:${last}1')`, { values: [SLOT_COLUMNS] }));
+  const t = await must(call("POST", `${s}/tables/add`, { address: `A1:${last}1`, hasHeaders: true }));
+  await must(call("PATCH", `/tables/${encodeURIComponent((await t.json()).id)}`, { name: form.slot_table }));
+  [130, 90, 180, 220, 260, 240].forEach((w, i) => call("PATCH", `${s}/range(address='${colLetter(i)}:${colLetter(i)}')/format`, { columnWidth: w }));
+  await writeNote(call, s, colLetter(SLOT_COLUMNS.length + 1), [
+    `Meeting times picked on The King's Court ("${form.name}" and any form using this tab).`,
+    "One row per person: sending the form again moves their time. Deleting a row frees that time.",
+    "Only the time is kept here; the answers themselves are emailed, not saved.",
+    "⚠ NEVER rename the columns or this tab.",
+  ]);
+  return true;
 }
 
 export function responseRow(entry, id, received) {
@@ -189,8 +249,10 @@ export function confirmationMail(form, entry, id, env) {
     body: { contentType: "HTML", content },
     toRecipients: [{ emailAddress: { address: entry.email, name: entry.name } }],
   };
-  if (env.REPLY_TO) message.replyTo = [{ emailAddress: { address: env.REPLY_TO } }];
-  return { message, saveToSentItems: true };
+  // A private form's replies go to its own list (e.g. the principal), not the office.
+  const replyTo = form.private && form.notify && form.notify.length ? form.notify : env.REPLY_TO ? [env.REPLY_TO] : [];
+  if (replyTo.length) message.replyTo = replyTo.map((address) => ({ emailAddress: { address } }));
+  return { message, saveToSentItems: !form.private };
 }
 
 // A Teacher Portal form can name its own approvers (teachers.py routing): each is asked only when its question has
@@ -238,7 +300,7 @@ export function approvalMail(form, entry, id, a, replyTo) {
       toRecipients: [{ emailAddress: { address: a.email, name: a.name || undefined } }],
       replyTo: [{ emailAddress: { address: replyTo } }],
     },
-    saveToSentItems: true,
+    saveToSentItems: !form.private,
   };
 }
 
@@ -257,7 +319,7 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
       `<p><b>Approvals needed for this one:</b><br>${needed.map((a) => `${e(a.title)}${a.name ? `: ${e(a.name)}` : ""}`)
         .join("<br>")}</p>` +
       `<p><b>Please Reply All with "Approved" or "Not approved"</b> (and why), so every leader and ${e(entry.name)} ` +
-      `(Cc'd) see it. Every response is on the "${e(sheet)}" tab of the office workbook (response ${e(id)}).</p>`;
+      `(Cc'd) see it. ${whereKept(form, sheet, id)}</p>`;
     return {
       message: {
         subject: `Approval needed: ${form.name} from ${entry.name} [${id}]`,
@@ -266,14 +328,13 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
         ccRecipients: cc.map((address) => ({ emailAddress: { address, name: entry.name } })),
         replyTo: to.concat(cc).map((address) => ({ emailAddress: { address } })),
       },
-      saveToSentItems: true,
+      saveToSentItems: !form.private,
     };
   }
   const content =
     `<p>A new response to <b>${e(form.name)}</b> came in on ${e(form.where || "The Kings' Corner")}:</p>` +
     answerList(form, entry, true) + approvalLines(approvals) +
-    `<p>Reply to this email to answer ${e(entry.name)}. Every response is on the "${e(sheet)}" tab of the office ` +
-    `workbook (response ${e(id)}).</p>`;
+    `<p>Reply to this email to answer ${e(entry.name)}. ${whereKept(form, sheet, id)}</p>`;
   return {
     message: {
       subject: `${form.name}: ${entry.name}`,
@@ -281,8 +342,16 @@ export function noticeMail(form, entry, id, env, sheet, approvals = []) {
       toRecipients: noticeRecipients(form, env, approvals).map((address) => ({ emailAddress: { address } })),
       replyTo: [{ emailAddress: { address: entry.email, name: entry.name } }],
     },
-    saveToSentItems: true,
+    saveToSentItems: !form.private,
   };
+}
+
+// Where the notice says the response is kept: the form's tab, or nowhere but this email for a private form.
+function whereKept(form, sheet, id) {
+  const e = escapeHtml;
+  return form.private
+    ? `This form is private: it is not saved in the office workbook, so this email is the only copy (response ${e(id)}).`
+    : `Every response is on the "${e(sheet)}" tab of the office workbook (response ${e(id)}).`;
 }
 
 function answerList(form, entry, withContact) {

@@ -8,7 +8,30 @@
   var pick = document.getElementById("conf-pick");
   var list = app.querySelector(".conf-teachers");
   var panel = document.getElementById("conf-panel");
-  var schedule = null, taken = null, loadError = false, booked = {};
+  var schedule = null, taken = null, loadError = false, booked = {}, parent = null;
+  // This family's bookings and details, kept for this browser tab only, so a parent booking for a second child
+  // doesn't retype everything and can see which times sit next to the conference they already have.
+  var store = window.sessionStorage;
+  function save() { try { store.setItem("conf:" + schedule.date, JSON.stringify({ booked: booked, parent: parent })); } catch (e) { /* private mode */ } }
+  function restore() {
+    try {
+      var d = JSON.parse(store.getItem("conf:" + schedule.date) || "null");
+      if (d) { booked = d.booked || {}; parent = d.parent || null; }
+    } catch (e) { /* nothing saved */ }
+  }
+  function mins(slotId) { return Number(slotId.slice(0, 2)) * 60 + Number(slotId.slice(2)); }
+  // How this time relates to the family's other bookings: "same" (they're with another teacher then),
+  // "near" (right before or after one of them), or "".
+  function relation(tid, sid) {
+    var step = schedule.minutes + (schedule.break_minutes || 0), rel = "";
+    Object.keys(booked).forEach(function (other) {
+      if (other === tid || !booked[other].slot) return;
+      var d = Math.abs(mins(sid) - mins(booked[other].slot));
+      if (d < schedule.minutes) rel = "same";
+      else if (d <= step && rel !== "same") rel = "near";
+    });
+    return rel;
+  }
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -46,11 +69,12 @@
   function render(t, message) {
     var mineSlots = teacherSlots(t);
     var free = 0, slots = mineSlots.map(function (s) {
-      var gone = isTaken(t.id, s.id);
+      var gone = isTaken(t.id, s.id), rel = booked[t.id] ? "" : relation(t.id, s.id);
       if (!gone) free++;
-      return '<button type="button" class="conf-slot" data-slot="' + esc(s.id) + '"' +
-        (gone || closed() || loadError ? " disabled" : "") + ' aria-pressed="false">' +
-        esc(s.label) + "<small>" + (gone ? "Booked" : "Open") + "</small></button>";
+      var note = gone ? "Booked" : rel === "same" ? "Your other conference" : rel === "near" ? "Next to your other conference" : "Open";
+      return '<button type="button" class="conf-slot' + (rel === "near" && !gone ? " near" : "") + '" data-slot="' + esc(s.id) + '"' +
+        (gone || rel === "same" || closed() || loadError ? " disabled" : "") + ' aria-pressed="false">' +
+        esc(s.label) + "<small>" + note + "</small></button>";
     }).join("");
     var mine = booked[t.id];
     var html = '<p><a href="#" class="conf-back">&larr; All teachers</a></p>' +
@@ -60,7 +84,9 @@
       html += '<div class="notice ok" role="status"><b>You’re signed up.</b> ' + esc(t.name) + ", " +
         esc(schedule.date_label) + " at " + esc(mine.time) + ". A confirmation email is on its way" +
         (mine.email_sent ? "" : " (if it doesn’t arrive, please call the office)") +
-        ". To change or cancel, please call the office at <a href=\"tel:3018561616\">(301) 856-1616</a>.</div>";
+        ". To change or cancel, please call the office at <a href=\"tel:3018561616\">(301) 856-1616</a>.</div>" +
+        (schedule.teachers.length > 1 ? '<p class="conf-next">Booking for another child? <a href="#" class="conf-back">Choose their teacher</a>. ' +
+          "The times right before and after this one are marked, so you can keep your conferences together.</p>" : "");
     } else if (loadError) {
       html += '<div class="notice err">We couldn’t load the open times. Please reload the page in a minute, or call the office at <a href="tel:3018561616">(301) 856-1616</a>.</div>';
     } else if (closed()) {
@@ -89,6 +115,8 @@
       '<p class="lunch-fine">You’ll get a confirmation email. To change or cancel after booking, please call the office.</p>' +
       "</form>";
     panel.innerHTML = html;
+    var form = document.getElementById("conf-form");
+    if (form && parent) Object.keys(parent).forEach(function (k) { if (form.elements[k]) form.elements[k].value = parent[k]; });
     wire(t);
   }
 
@@ -129,7 +157,9 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d.ok) {
-            booked[t.id] = { time: d.time, email_sent: d.email_sent };
+            booked[t.id] = { time: d.time, slot: chosen, email_sent: d.email_sent };
+            parent = { parent_first: b.parent_first, parent_last: b.parent_last, email: b.email, phone: b.phone };
+            save();
             (taken[t.id] = taken[t.id] || []).push(chosen);
             render(t);
             panel.scrollIntoView({ block: "start" });
@@ -158,5 +188,5 @@
   Promise.all([
     fetch(app.getAttribute("data-schedule"), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (s) { schedule = s; }),
     loadTaken()
-  ]).then(route).catch(function () { /* the plain list of teachers stays */ });
+  ]).then(function () { restore(); route(); }).catch(function () { /* the plain list of teachers stays */ });
 })();

@@ -245,6 +245,7 @@ form.info label.lunch-day{min-height:3.5rem}.lunch-day input[type=checkbox]{widt
 .conf-slot[aria-pressed="true"] small{color:var(--navy-d)}
 .conf-slot:disabled{background:#f1efe9;color:#9a9fa9;cursor:not-allowed;text-decoration:line-through}
 .conf-slot:disabled small{text-decoration:none}
+.conf-slot.near{border:2px solid var(--gold);background:#fff7e0}.conf-slot.near small{color:var(--navy);font-weight:600}.conf-next{max-width:44em}.conf-where{max-width:44em}
 .conf-form h3{margin:0;font-size:1.3rem;color:var(--navy)}
 #conf-status:empty{display:none}
 form.info textarea{resize:vertical}
@@ -265,6 +266,7 @@ form.info .field-err{color:#b3261e;font-weight:600;font-size:.88rem}
 form.info input,form.info select,form.info textarea{scroll-margin-top:120px}
 .tour-list .tour-status.full{color:#9a3b30}.tour-list .tour-status.ok{color:#2c7a3f}
 .tour-form h3{margin:0;font-size:1.3rem;color:var(--navy)}
+.tour-form #tour-children{display:grid;gap:1rem}.tour-form .tour-child legend{font-weight:700;color:var(--navy)}.tour-form .tour-remove{background:none;border:0;padding:0;color:#9a3b30;text-decoration:underline;font:inherit;font-size:.9rem;cursor:pointer;justify-self:start}
 #tour-status:empty{display:none}
 .tr-facts{max-width:44em;padding-left:1.2rem}.tr-facts li{margin:.3rem 0}
 .tr-form [hidden]{display:none!important}

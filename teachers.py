@@ -102,7 +102,9 @@ def routing(section, spec):
                when a question has a certain answer (e.g. a vehicle only when "School vehicle needed?" is Yes);
                when that answer isn't given they get the plain notice instead
     monday     also add each response to the form's own monday.com board
-    one_email  no separate approval emails: one email to the list and the needed approvers, who answer by Reply All"""
+    one_email  no separate approval emails: one email to the list and the needed approvers, who answer by Reply All
+    private    email only (Garrett, 2026-12-10: staff self-evaluations): no row in the office workbook, no monday.com
+               copy, no copy in the sending mailbox's Sent Items; replies go to the form's own list"""
     f, name = section.get("form") or {}, spec["name"]
     notify = []
     for v in f.get("notify") or []:
@@ -128,7 +130,8 @@ def routing(section, spec):
         approvals.append({"title": title or "Approval", "name": forms._clean(a.get("name"), 60), "email": email, **rule})
     return {"notify": notify[:MAX_NOTIFY], "approvals": approvals,
             "approval_reply": school_email(f.get("approval_reply"), f"form {name!r}") or APPROVAL_REPLY,
-            "monday": bool(f.get("monday")), "one_email": bool(f.get("one_email"))}
+            "monday": bool(f.get("monday")) and not f.get("private"), "one_email": bool(f.get("one_email")),
+            "private": bool(f.get("private"))}
 
 
 def form_specs(data):

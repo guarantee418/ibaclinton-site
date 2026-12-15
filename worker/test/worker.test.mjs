@@ -333,7 +333,8 @@ test("POST /admin needs the setup key", async () => {
 });
 
 // ------------------------------------------------------------------ parent-teacher conferences
-import { conflict, normTime, takenSlots, teacherEmail, validateBooking, bookingRow, parentMail, ensureConferenceTab } from "../src/conferences.js";
+import { conflict, normTime, takenSlots, teacherEmail, validateBooking, bookingRow, parentMail, ensureConferenceTab,
+  reminderMails, reminderDay } from "../src/conferences.js";
 
 const SCHED = {
   date: "2026-11-16", date_label: "Monday, November 16, 2026", minutes: 25,
@@ -390,6 +391,34 @@ test("conference row and emails: formula-safe, escaped, teacher found by name", 
   assert.ok(html.includes("9:30 AM to 9:55 AM") && html.includes("Monday, November 16, 2026"));
   assert.equal(teacherEmail([{ grade: "9th Grade", teacher: "Mr Damm", email: "damm@school.test" }], "Mr. Damm"), "damm@school.test");
   assert.equal(teacherEmail([{ grade: "1st Grade", teacher: "Miss Ryans", email: "" }], "Miss Ryans"), "");
+});
+
+test("conference emails tell families where to go; the morning-of reminder groups each family's times", () => {
+  const where = { ...SCHED, location: "Main school building", arrival: "Check in at the office.\nWait in the hallway." };
+  const b = validateBooking(BOOK, where, BEFORE).booking;
+  const html = parentMail(b, where, "ABCDE", ENV0).message.body.content;
+  assert.ok(html.includes("<b>Where:</b> Main school building") && html.includes("Check in at the office.<br>Wait in the hallway."));
+  assert.ok(!html.includes("Please check in at the school office when you arrive"));
+  assert.ok(parentMail(b, SCHED, "ABCDE", ENV0).message.body.content.includes("Please check in at the school office"));
+  const rows = [
+    { date: "2026-11-16", time: "9:30 AM", teacher: "mr damm", student: "Sam", parent: "Pat Smith", email: "Pat@Example.com" },
+    { date: "2026-11-16", time: "9:00 AM", teacher: "miss ryans", student: "Ally", parent: "Pat Smith", email: "pat@example.com" },
+    { date: "2026-11-16", time: "12:30 PM", teacher: "mr damm", student: "Lee", parent: "Kim Lee", email: "kim@example.com" },
+    { date: "2026-11-16", time: "9:00 AM", teacher: "mr damm", student: "Call-in", parent: "", email: "" },   // office-typed, no email
+    { date: "2026-04-01", time: "9:00 AM", teacher: "mr damm", student: "Old", parent: "", email: "old@example.com" },
+  ];
+  const mails = reminderMails(where, rows, ENV0);
+  assert.deepEqual(mails.map((m) => m.mail.message.toRecipients[0].emailAddress.address), ["pat@example.com", "kim@example.com"]);
+  const pat = mails[0].mail.message.body.content;
+  assert.ok(pat.indexOf("Miss Ryans") < pat.indexOf("Mr. Damm"), "in time order");
+  assert.ok(pat.includes("<b>Where:</b> Main school building") && mails[0].mail.message.subject.includes("conferences are today"));
+  const test = reminderMails(where, rows, ENV0, { testTo: "me@school.test" });
+  assert.equal(test.length, 1);
+  assert.equal(test[0].mail.message.toRecipients[0].emailAddress.address, "me@school.test");
+  // 7 AM Eastern on the day only (12:00 UTC in November).
+  assert.equal(reminderDay(SCHED, new Date("2026-11-16T12:00:00Z")), "2026-11-16");
+  assert.equal(reminderDay(SCHED, new Date("2026-11-16T11:00:00Z")), "");
+  assert.equal(reminderDay(SCHED, new Date("2026-11-15T12:00:00Z")), "");
 });
 
 function fakeConferences({ rows = [], table = true } = {}) {
@@ -573,7 +602,7 @@ test("fillBlankWeek fills only the blank Week of and price of office-typed rows"
 });
 
 // ------------------------------------------------------------------ school tours
-import { takenCounts, tourConflict, validateSignup, signupRow, familyMail, officeMail } from "../src/tours.js";
+import { COLUMNS as TOUR_COLUMNS, takenCounts, tourConflict, validateSignup, signupRow, familyMail, officeMail } from "../src/tours.js";
 
 const TOURS = { note: "", tours: [
   { id: "2027-01-28-1300", date: "2027-01-28", time: "1:00 PM", label: "Thursday, January 28, 2027 at 1:00 PM",
@@ -612,13 +641,40 @@ test("tour row and emails: formula-safe and escaped; the office hears who signed
   const s = validateSignup({ ...SIGN, children: "=SUM(1)", parent_first: "<i>" }, TOURS, BEFORE).signup;
   const row = signupRow(s, "TOUR1", "1/5/2027 9:00 AM");
   assert.deepEqual(row.slice(1, 3), ["1/28/2027", "1:00 PM"]);
-  assert.equal(row[6], "'=SUM(1)"); assert.equal(row.length, THEAD.length);
+  assert.equal(row[6], "'=SUM(1)"); assert.equal(row.length, TOUR_COLUMNS.length);
+  // Written into an older table (no Address / Heard columns), the row fits that table's headings.
+  assert.equal(signupRow(s, "TOUR1", "x", THEAD).length, THEAD.length);
   const fam = familyMail(s, "TOUR1", ENV0).message;
   assert.ok(fam.body.content.includes("&lt;i&gt;") && fam.subject.includes("January 28, 2027"));
   const off = officeMail(s, "TOUR1", 2, { TOUR_NOTIFY: "office@school.test" }).message;
   assert.equal(off.toRecipients[0].emailAddress.address, "office@school.test");
   assert.equal(off.replyTo[0].emailAddress.address, "pat@example.com");
   assert.ok(off.body.content.includes("2 of 2 spots"));
+});
+
+const KIDS = { ...SIGN, street: "1 Main St", city: "Clinton", state: "MD", zip: "20735", heard_about: "A friend at church",
+  children: [{ first: "Sam", last: "Smith", birth: "2018-03-04", grade: "3rd", school: "Clinton Elementary" },
+    { first: "Ally", last: "Smith", birth: "2022-09-10", grade: "K4", school: "None" }] };
+
+test("tour sign-ups ask what Gradelink's prospect form needs, child by child", () => {
+  const s = validateSignup(KIDS, TOURS, BEFORE).signup;
+  assert.equal(s.address, "1 Main St, Clinton, MD 20735");
+  assert.equal(s.children, "Sam Smith, entering 3rd (born 3/4/2018; now at Clinton Elementary); " +
+    "Ally Smith, entering K4 (born 9/10/2022; now at None)");
+  const row = signupRow(s, "TOUR2", "x");
+  assert.equal(row[TOUR_COLUMNS.indexOf("Address")], "1 Main St, Clinton, MD 20735");
+  assert.equal(row[TOUR_COLUMNS.indexOf("Heard about IBA")], "A friend at church");
+  const kid = (c) => ({ ...KIDS, children: [{ ...KIDS.children[0], ...c }] });
+  assert.match(validateSignup(kid({ birth: "" }), TOURS, BEFORE).error, /date of birth/);
+  assert.match(validateSignup(kid({ birth: "2030-01-01" }), TOURS, BEFORE).error, /date of birth/);
+  assert.match(validateSignup(kid({ grade: "13th" }), TOURS, BEFORE).error, /grade/);
+  assert.match(validateSignup(kid({ school: "" }), TOURS, BEFORE).error, /current school/);
+  assert.match(validateSignup({ ...KIDS, children: [KIDS.children[0], { ...KIDS.children[1], last: "" }] }, TOURS, BEFORE).error, /child 2/);
+  assert.match(validateSignup({ ...KIDS, zip: "" }, TOURS, BEFORE).error, /address/);
+  assert.match(validateSignup({ ...KIDS, heard_about: "" }, TOURS, BEFORE).error, /heard/);
+  assert.match(validateSignup({ ...KIDS, children: [] }, TOURS, BEFORE).error, /children/);
+  const off = officeMail(s, "TOUR2", 1, { TOUR_NOTIFY: "office@school.test" }).message.body.content;
+  assert.ok(off.includes("<li>Ally Smith, entering K4") && off.includes("Heard about IBA: A friend at church"));
 });
 
 function fakeTours({ rows = [], table = true } = {}) {
@@ -654,6 +710,11 @@ test("POST /tour end to end: saves the row, emails the family and the office, fr
   assert.deepEqual(mails.map((m) => m.toRecipients[0].emailAddress.address), ["pat@example.com", "office@school.test"]);
   assert.ok(mails[1].body.content.includes("2 of 2 spots"));
   assert.equal(await env.LUNCH_KV.get("tour-lock:2027-01-28-1300"), null);
+  // The old table gets its two new columns first, then a row as wide as the table now is.
+  const cols = calls.filter((c) => c.url.includes("/tables/Signups/columns/add")).map((c) => JSON.parse(c.init.body).name);
+  assert.deepEqual(cols, ["Address", "Heard about IBA"]);
+  const add = calls.find((c) => c.url.includes("/tables/Signups/rows/add"));
+  assert.equal(JSON.parse(add.init.body).values[0].length, TOUR_COLUMNS.length);
 });
 
 test("POST /tour refuses a full tour; GET /tours counts and adds the tab when missing", async (t) => {
@@ -1672,6 +1733,73 @@ test("POST /teachers/form: notice, approval emails and the monday board", async 
   assert.deepEqual(JSON.parse(await env.LUNCH_KV.get(`formresp:${d.response_id}`)).monday, "555");
 });
 
+test("POST /teachers/form: a private form is emailed only (no workbook, no Sent Items copy, replies to its list)", async () => {
+  const w = await teacherWorld();
+  const PRIV = { ...TP_FORM, id: "teacher-self-eval", name: "Self-Evaluation", private: true, monday: true,
+    notify: ["principal@ibcministries.org"] };
+  w.portal.forms = [PRIV];
+  const token = await makeToken(w.env, w.portal, "tp", 1);
+  const r = await w.call("/teachers/form", { method: "POST", headers: { Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...RESP, form: PRIV.id, name: "TEST Teacher", email: "t@ibcministries.org" }) });
+  const d = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(d));
+  assert.deepEqual(w.seen.graph, []);
+  assert.equal(await w.env.LUNCH_KV.get(`formresp:${d.response_id}`), null);
+  const [notice, conf] = w.seen.sent;
+  assert.deepEqual(notice.message.toRecipients.map((x) => x.emailAddress.address), ["principal@ibcministries.org"]);
+  assert.match(notice.message.body.content, /private: it is not saved in the office workbook/);
+  assert.deepEqual(conf.message.toRecipients.map((x) => x.emailAddress.address), ["t@ibcministries.org"]);
+  assert.deepEqual(conf.message.replyTo.map((x) => x.emailAddress.address), ["principal@ibcministries.org"]);
+  assert.ok(w.seen.sent.every((m) => m.saveToSentItems === false));
+});
+
+test("form last day: closes at 11:59 PM Eastern, then refuses responses", async () => {
+  const { closesAt, validateResponse } = await import("../src/forms.js");
+  assert.equal(new Date(closesAt("2026-12-18")).toISOString(), "2026-12-19T04:59:59.000Z");
+  assert.equal(new Date(closesAt("2026-06-18")).toISOString(), "2026-06-19T03:59:59.000Z");
+  const forms = { forms: [{ ...FORM, closes: "2026-12-18" }] };
+  assert.ok(!validateResponse(RESP, forms, Date.parse("2026-12-19T04:00:00Z")).error);
+  assert.match(validateResponse(RESP, forms, Date.parse("2026-12-19T05:00:00Z")).error, /closed on 12\/18\/2026/);
+});
+
+test("meeting times: one person per time, booked on the shared tab, a second send moves it", async () => {
+  const w = await teacherWorld();
+  const SLOT = { ...TP_FORM, id: "teacher-self-eval", name: "Self-Evaluation", private: true, notify: ["principal@ibcministries.org"],
+    slot_sheet: "Evaluation Meetings", slot_table: "Times_EvaluationMeetings",
+    questions: [...TP_FORM.questions, { key: "q9", label: "Meeting time", type: "slot", required: true, choices: ["Mon 10:00", "Mon 10:25"], help: "" }] };
+  w.portal.forms = [SLOT];
+  const rows = [], calls = [], inner = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url);
+    if (url.includes("/tables/Times_EvaluationMeetings/")) {
+      calls.push([init.method || "GET", url.split("/tables/")[1]]);
+      if (url.endsWith("/rows?$select=values")) return new Response(JSON.stringify({ value: rows.map((v) => ({ values: [v] })) }), { status: 200 });
+      if (url.endsWith("/rows/add")) { rows.push(JSON.parse(init.body).values[0]); return new Response("{}", { status: 201 }); }
+      const m = /itemAt\(index=(\d+)\)/.exec(url);
+      if (m) { rows[+m[1]] = JSON.parse(init.body).values[0]; return new Response("{}", { status: 200 }); }
+    }
+    return inner(url, init);
+  };
+  const token = await makeToken(w.env, w.portal, "tp", 1);
+  const send = (email, slot) => w.call("/teachers/form", { method: "POST", headers: { Authorization: "Bearer " + token },
+    body: JSON.stringify({ ...RESP, form: SLOT.id, name: "TEST " + email, email, answers: { ...RESP.answers, q9: slot } }) });
+  let r = await send("a@ibcministries.org", "Mon 10:00");
+  assert.equal(r.status, 200, JSON.stringify(await r.clone().json()));
+  assert.deepEqual(rows.map((x) => [x[3], x[5]]), [["a@ibcministries.org", "Mon 10:00"]]);
+  r = await send("b@ibcministries.org", "mon 10:00");
+  assert.equal(r.status, 409);
+  assert.equal((await r.json()).taken, true);
+  r = await send("a@ibcministries.org", "Mon 10:25"); // the same person moves their time
+  assert.equal(r.status, 200);
+  assert.deepEqual(rows.map((x) => [x[3], x[5]]), [["a@ibcministries.org", "Mon 10:25"]]);
+  assert.equal(rows[0][4], "Self-Evaluation");
+  r = await send("b@ibcministries.org", "Mon 10:00");
+  assert.equal(r.status, 200);
+  r = await w.call("/teachers/slots?form=" + SLOT.id, { headers: { Authorization: "Bearer " + token } });
+  assert.deepEqual((await r.json()).taken.sort(), ["Mon 10:00", "Mon 10:25"]);
+  assert.equal((await w.call("/teachers/slots?form=" + SLOT.id)).status, 401);
+});
+
 import { tabNote, rewriteNotes } from "../src/forms.js";
 
 test("form tab note names who gets each form, its approvals and its monday board", () => {
@@ -1859,4 +1987,25 @@ test("extra times: only the teacher who has them can book them, and their list s
   const { mails } = scheduleMails(schedule, [], [{ teacher: "Miss Ryans", email: "r@x.org" }, { teacher: "Mrs. Kirby", email: "k@x.org" }], {});
   assert.match(mails[0].mail.message.body.content, /8:40 AM/);
   assert.doesNotMatch(mails[1].mail.message.body.content, /8:40 AM/);
+});
+
+test("the 7 AM run on the conference day sends each family's reminder once; other days send nothing", async () => {
+  const rows = [["", "11/16/2026", "9:30 AM", "Mr. Damm", "Sam", "Pat Smith", "pat@example.com", "", "", "A"],
+    ["", "11/16/2026", "9:00 AM", "Miss Ryans", "Ally", "Pat Smith", "pat@example.com", "", "", "B"]];
+  const calls = fakeConferences({ rows });
+  const env = { ...ENV0, CONF_URL, LUNCH_KV: kv({ ms_refresh: "rt1" }) };
+  const run = async (iso) => {
+    const waits = [];
+    await worker.scheduled({ scheduledTime: Date.parse(iso) }, env, { waitUntil: (p) => waits.push(p) });
+    await Promise.allSettled(waits);   // 11/16 is a Monday, so the homeroom run (not faked here) starts too
+  };
+  const sent = () => calls.filter((c) => c.url.endsWith("/me/sendMail")).length;
+  await run("2026-11-15T12:00:00Z");   // the day before
+  await run("2026-11-16T11:00:00Z");   // 6 AM Eastern
+  assert.equal(sent(), 0);
+  await run("2026-11-16T12:00:00Z");   // 7 AM Eastern on the day: one email for the family's two times
+  assert.equal(sent(), 1);
+  await run("2026-11-16T12:00:00Z");   // never twice
+  assert.equal(sent(), 1);
+  assert.equal(await env.LUNCH_KV.get("confremind:2026-11-16"), "1");
 });

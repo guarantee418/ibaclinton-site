@@ -5,6 +5,9 @@
   "deadline": "2026-11-13T17:00:00+00:00",
   "deadline_label": "Friday, November 13 at 12:00 PM",
   "note": "",
+  "location": "",
+  "arrival": "",
+  "break_minutes": 5,
   "slots": [
     {
       "id": "0820",

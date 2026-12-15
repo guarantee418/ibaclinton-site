@@ -59,6 +59,23 @@
     }
   }
 
+  var GRADES = ["K3", "K4", "K5", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"];
+  var MAX_CHILDREN = 6;
+
+  // One child's questions (what the office needs for Gradelink's Prospective Student Form).
+  function child(n) {
+    var p = "c" + n + "_";
+    return '<fieldset class="tour-child" data-n="' + n + '"><legend>Child ' + n + "</legend>" +
+      '<label>First name<input name="' + p + 'first" autocomplete="off" maxlength="60" required></label>' +
+      '<label>Last name<input name="' + p + 'last" autocomplete="off" maxlength="60" required></label>' +
+      '<label>Date of birth<input type="date" name="' + p + 'birth" required></label>' +
+      '<label>Grade entering<select name="' + p + 'grade" required><option value="">Choose…</option>' +
+      GRADES.map(function (g) { return "<option>" + g + "</option>"; }).join("") + "</select></label>" +
+      '<label class="full">Current school<input name="' + p + 'school" autocomplete="off" maxlength="120" required placeholder="Or “None” if not in school yet"></label>' +
+      (n > 1 ? '<p class="full"><button type="button" class="tour-remove">Remove child ' + n + "</button></p>" : "") +
+      "</fieldset>";
+  }
+
   function form(t) {
     return '<form class="info tour-form" id="tour-form" novalidate>' +
       "<h3>Sign up for " + esc(t.label) + "</h3>" +
@@ -67,8 +84,15 @@
       '<label>Last name<input name="parent_last" autocomplete="family-name" maxlength="60" required></label>' +
       '<label>Email<input type="email" name="email" autocomplete="email" maxlength="120" required></label>' +
       '<label>Phone<input type="tel" name="phone" autocomplete="tel" maxlength="30" required></label>' +
-      "</fieldset><fieldset><legend>Your children</legend>" +
-      '<label class="full">Names and the grades they’d start in<textarea name="children" maxlength="400" rows="2" required placeholder="For example: Sam, 3rd grade; Ally, K4"></textarea></label>' +
+      '<label class="full">Street address<input name="street" autocomplete="street-address" maxlength="120" required></label>' +
+      '<label>City<input name="city" autocomplete="address-level2" maxlength="60" required></label>' +
+      '<label>State<input name="state" autocomplete="address-level1" maxlength="20" required value="MD"></label>' +
+      '<label>ZIP code<input name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="10" required></label>' +
+      "</fieldset>" +
+      '<div id="tour-children">' + child(1) + "</div>" +
+      '<p><button type="button" class="btn outline" id="tour-add">Add another child</button></p>' +
+      "<fieldset><legend>One more thing</legend>" +
+      '<label class="full">How did you hear about IBA?<input name="heard_about" maxlength="300" required></label>' +
       '<label class="full">Anything you’d like us to know? <span class="opt">(optional)</span><textarea name="notes" maxlength="500" rows="2"></textarea></label>' +
       "</fieldset>" +
       '<label class="hp" aria-hidden="true">Leave this field blank<input name="website" tabindex="-1" autocomplete="off"></label>' +
@@ -95,6 +119,37 @@
       }
       if (note) { note.textContent = message || ""; note.hidden = !message; }
     }
+    var box = document.getElementById("tour-children"), add = document.getElementById("tour-add");
+    function kids() { return Array.prototype.slice.call(box.querySelectorAll(".tour-child")); }
+    function renumber() {
+      // Keep the numbers 1, 2, 3… after a child is removed, carrying what was typed.
+      kids().forEach(function (fs, i) {
+        var n = i + 1, old = fs.getAttribute("data-n");
+        if (String(n) === old) return;
+        fs.setAttribute("data-n", n);
+        fs.querySelector("legend").textContent = "Child " + n;
+        Array.prototype.forEach.call(fs.querySelectorAll("[name]"), function (el) { el.name = el.name.replace(/^c\d+_/, "c" + n + "_"); });
+        var rm = fs.querySelector(".tour-remove");
+        if (rm) rm.textContent = "Remove child " + n;
+      });
+      add.hidden = kids().length >= MAX_CHILDREN;
+    }
+    add.addEventListener("click", function () {
+      var n = kids().length + 1;
+      if (n > MAX_CHILDREN) return;
+      box.insertAdjacentHTML("beforeend", child(n));
+      var last = kids()[n - 1];
+      // Most brothers and sisters share a last name: start with the first child's.
+      last.querySelector("[name=c" + n + "_last]").value = f.elements.c1_last.value;
+      last.querySelector("[name=c" + n + "_first]").focus();
+      renumber();
+    });
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest(".tour-remove");
+      if (!b) return;
+      b.closest(".tour-child").remove();
+      renumber();
+    });
     f.addEventListener("input", function (e) {
       if (e.target.getAttribute("aria-invalid") === "true") mark(e.target.name, "");
       if (status.classList.contains("err") && !f.querySelector("[aria-invalid=true]")) { status.className = ""; status.innerHTML = ""; }
@@ -102,18 +157,36 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var el = f.elements;
+      function v(name) { return el[name] ? el[name].value.trim() : ""; }
       var b = {
-        tour: t.id, parent_first: el.parent_first.value.trim(), parent_last: el.parent_last.value.trim(),
-        email: el.email.value.trim(), phone: el.phone.value.trim(), children: el.children.value.trim(),
-        notes: el.notes.value.trim(), website: el.website.value
+        tour: t.id, parent_first: v("parent_first"), parent_last: v("parent_last"),
+        email: v("email"), phone: v("phone"), street: v("street"), city: v("city"), state: v("state"), zip: v("zip"),
+        heard_about: v("heard_about"), notes: v("notes"), website: el.website.value,
+        children: kids().map(function (fs) {
+          var p = "c" + fs.getAttribute("data-n") + "_";
+          return { first: v(p + "first"), last: v(p + "last"), birth: v(p + "birth"), grade: v(p + "grade"), school: v(p + "school") };
+        })
       };
+      var today = new Date().toISOString().slice(0, 10);
       var checks = [
         ["parent_first", !b.parent_first, "Please enter your first name."],
         ["parent_last", !b.parent_last, "Please enter your last name."],
         ["email", !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email), "Please enter an email address like name@example.com."],
         ["phone", !b.phone, "Please enter a phone number."],
-        ["children", !b.children, "Please enter your children’s names and grades."]
+        ["street", !b.street, "Please enter your street address."],
+        ["city", !b.city, "Please enter your city."],
+        ["state", !b.state, "Please enter your state."],
+        ["zip", !b.zip, "Please enter your ZIP code."]
       ];
+      b.children.forEach(function (c, i) {
+        var p = "c" + (i + 1) + "_";
+        checks.push([p + "first", !c.first, "Please enter the child’s first name."],
+          [p + "last", !c.last, "Please enter the child’s last name."],
+          [p + "birth", !/^\d{4}-\d{2}-\d{2}$/.test(c.birth) || c.birth >= today || c.birth < "1995-01-01", "Please enter the date of birth."],
+          [p + "grade", !c.grade, "Please choose the grade they’d start in."],
+          [p + "school", !c.school, "Please enter their current school, or “None”."]);
+      });
+      checks.push(["heard_about", !b.heard_about, "Please tell us how you heard about IBA."]);
       var first = null, count = 0;
       checks.forEach(function (c) {
         mark(c[0], c[1] ? c[2] : "");

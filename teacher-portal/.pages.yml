@@ -280,12 +280,24 @@ content:
                 label: Also add each response to monday.com
                 type: boolean
                 description: Each form gets its own board, "Teacher Portal" and the form name, made by its first response.
+              - name: closes
+                label: Last day to send it (optional)
+                type: date
+                description: After 11:59 PM Eastern that day the form says it is closed and the service refuses responses.
+              - name: slot_sheet
+                label: Meeting times tab (optional)
+                type: string
+                description: For a "Meeting time (one person per time)" question. The tab in the office workbook where picked times are kept, one row per person. Forms with the same tab name share one set of times. Leave blank for "<form name> times".
+              - name: private
+                label: Private (email only)
+                type: boolean
+                description: For personal forms such as self-evaluations. Each response is only emailed to "Send each response to" (fill it in). It is not saved in the office workbook, not added to monday.com, and no copy stays in the office mailbox's Sent Items.
               - name: questions
                 label: Questions
                 type: object
-                description: Up to 15. Drag to reorder (reordering starts a new tab, so set the order before the form goes out).
+                description: Up to 20. Drag to reorder (reordering starts a new tab, so set the order before the form goes out).
                 list:
-                  max: 15
+                  max: 20
                   collapsible:
                     collapsed: true
                     summary: "{label}"
@@ -300,12 +312,12 @@ content:
                     type: select
                     default: Short answer
                     options:
-                      values: [Short answer, Long answer, Email, Phone, Date, Number, Dropdown (pick one), Checkboxes (pick any), Yes/No box]
+                      values: [Short answer, Long answer, Email, Phone, Date, Number, Dropdown (pick one), Checkboxes (pick any), Yes/No box, Meeting time (one person per time)]
                   - name: choices
-                    label: Choices (for Dropdown or Checkboxes)
+                    label: Choices (for Dropdown, Checkboxes or Meeting time)
                     type: string
                     list:
-                      max: 20
+                      max: 40
                     description: One choice per line item, for example "T-shirt size S", "M", "L".
                   - name: required
                     label: Required

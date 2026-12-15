@@ -7,11 +7,12 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
-# Homeroom lunch lists, Mondays 7:00 AM Eastern (11:00 UTC in summer time, 12:00 in winter;
-# the Worker sends only on the run that falls at 7 AM Eastern). The day is spelled MON on purpose:
-# Cloudflare counts 1 as Sunday, so "* * 1" ran on Sundays and nothing was sent (10/26/2026).
+# Every day at 11:00 and 12:00 UTC (7 AM Eastern is 11:00 in summer time, 12:00 in winter); the Worker acts
+# only on the run that falls at 7 AM Eastern: homeroom lunch lists on Mondays, and the conference reminders
+# on the conference day. Don't use day numbers here: Cloudflare counts 1 as Sunday, so
+# "* * 1" ran on Sundays and nothing was sent (10/26/2026); weekdays are checked in the code instead.
 [triggers]
-crons = ["0 11 * * MON", "0 12 * * MON"]
+crons = ["0 11 * * *", "0 12 * * *"]
 
 # KV namespace for Microsoft's sign-in token and short-lived values. The workflow fills in the id.
 [[kv_namespaces]]

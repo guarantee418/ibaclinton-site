@@ -8,6 +8,40 @@
     f.hidden = false;
     function show(cls, html) { status.className = "cf-status notice " + cls; status.innerHTML = html; status.scrollIntoView({block: "center"}); }
     function labelOf(el) { return (el.getAttribute("data-label") || "").replace(/[<>&]/g, ""); } // goes into innerHTML
+    // A last day (data-closes, Eastern): the page is only rebuilt on a save, so check it here too.
+    var closes = f.getAttribute("data-closes");
+    if (closes) {
+      var end = new Date(closes + "T23:59:59-05:00");
+      if (Date.now() > end.getTime()) {
+        f.hidden = true;
+        status.className = "cf-status notice";
+        status.textContent = "This form closed on " + end.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York"}) + ". Questions? Call the office at (301) 856-1616.";
+        return;
+      }
+    }
+    // Meeting times only one person can have: grey out the ones already taken (the service checks again).
+    var slots = f.querySelectorAll("select[data-slot]");
+    function loadSlots() {
+      if (!slots.length) return;
+      var endpoint = f.getAttribute("data-endpoint"), headers = {};
+      if (endpoint && window.tpAuth) headers.Authorization = "Bearer " + window.tpAuth();
+      fetch(f.getAttribute("data-api") + (endpoint ? "/teachers/slots" : "/form-slots") + "?form=" + encodeURIComponent(f.getAttribute("data-form")), {headers: headers})
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var taken = (d && d.taken) || [];
+          Array.prototype.forEach.call(slots, function (sel) {
+            Array.prototype.forEach.call(sel.options, function (o) {
+              if (!o.value) return;
+              var gone = taken.indexOf(o.value) >= 0;
+              o.disabled = gone;
+              o.textContent = o.value + (gone ? " (taken)" : "");
+              if (gone && sel.value === o.value) sel.value = "";
+            });
+          });
+        })
+        .catch(function () {});
+    }
+    loadSlots();
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var problems = [], first = null, answers = {};
@@ -48,7 +82,7 @@
       fetch(f.getAttribute("data-api") + (endpoint || "/form"), {method: "POST", headers: headers, body: JSON.stringify(body)})
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          if (!d.ok) throw new Error(d.error || "");
+          if (!d.ok) { if (d.taken) loadSlots(); throw new Error(d.error || ""); }
           f.reset(); f.hidden = true;
           show("ok", "<b>Thank you!</b> Your response was sent (number " + String(d.response_id).replace(/[<>&]/g, "") + "). " +
             (d.email_sent ? "A confirmation has been emailed to you." : "We couldn’t send the confirmation email, but your response was received."));

@@ -22,7 +22,7 @@ export const BOARDS = {
   inquiry: { name: "Website: Info Requests", columns: INQUIRY_COLUMNS, title: "Parent", number: "Inquiry #",
     long: ["Other children", "Current school", "Heard about IBA"] },
   tour: { name: "Website: Tour Sign-ups", columns: TOUR_COLUMNS, title: "Parent", number: "Signup #",
-    status: "Signed up", long: ["Children and grades", "Notes"] },
+    status: "Signed up", long: ["Children and grades", "Notes", "Heard about IBA"] },
   transcript: { name: "Website: Transcript Requests", columns: TRANSCRIPT_COLUMNS, title: "Student", number: "Request #",
     long: ["Reason", "Mailing address", "Notes"] },
 };

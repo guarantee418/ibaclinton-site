@@ -85,9 +85,19 @@
       "section": "hot-lunch"
     },
     {
+      "title": "Lunch Room Parties",
+      "description": "Plan a birthday or class party at lunch. Visitors check in at the office.",
+      "section": "parties"
+    },
+    {
       "title": "Report an Absence",
       "description": "Give teachers advance notice so students stay on track.",
       "section": "absence"
+    },
+    {
+      "title": "Early Pick-up & Late Drop-off",
+      "description": "Tell the office ahead of time when your child will leave early or arrive late.",
+      "section": "early-late"
     },
     {
       "title": "Kings Athletics",
@@ -172,6 +182,81 @@
       "anchor": "absence"
     },
     {
+      "title": "Early Pick-up & Late Drop-off",
+      "text": "<p>Picking your child up early or bringing them in late? Let the office know ahead of time with the form below. You'll get an email with a copy of your request.</p><p><strong>When you arrive, please come to the office first.</strong> For a change on the same day, please also call the office at (301) 856-1616.</p>",
+      "show_lunch": false,
+      "show_absence": false,
+      "show_feedback": false,
+      "form": {
+        "name": "Early Pickup & Late Dropoff",
+        "button": "Send my request",
+        "closed": false,
+        "questions": [
+          {
+            "label": "Early pick-up or late drop-off?",
+            "type": "Dropdown (pick one)",
+            "choices": [
+              "Early pick-up",
+              "Late drop-off"
+            ],
+            "required": true
+          },
+          {
+            "label": "Student's name",
+            "type": "Short answer",
+            "required": true,
+            "help": "More than one child? List each name."
+          },
+          {
+            "label": "Grade",
+            "type": "Short answer",
+            "required": true,
+            "help": "For example: 3rd, or 3rd and 5th."
+          },
+          {
+            "label": "Date",
+            "type": "Date",
+            "required": true
+          },
+          {
+            "label": "Time",
+            "type": "Short answer",
+            "required": true,
+            "help": "For example: 1:30 PM."
+          },
+          {
+            "label": "Reason",
+            "type": "Dropdown (pick one)",
+            "choices": [
+              "Medical or dental appointment",
+              "Illness",
+              "Family matter",
+              "Travel",
+              "Other"
+            ],
+            "required": true
+          },
+          {
+            "label": "Who is picking up?",
+            "type": "Short answer",
+            "required": false,
+            "help": "Early pick-up only: the adult who will come for your child, if not you."
+          },
+          {
+            "label": "Your phone number",
+            "type": "Phone",
+            "required": true
+          },
+          {
+            "label": "Anything else we should know?",
+            "type": "Long answer",
+            "required": false
+          }
+        ]
+      },
+      "anchor": "early-late"
+    },
+    {
       "title": "Student Handbooks",
       "links": [
         {
@@ -221,6 +306,89 @@
         "closed": false
       },
       "anchor": "hot-lunch"
+    },
+    {
+      "title": "Lunch Room Parties",
+      "text": "<p>Would you like to celebrate a birthday or special occasion with your child's class at lunch? Tell us your plans with the form below, and the office will contact you to confirm the date.</p><p><strong>On the day of the party, every visiting adult must stop by the office to check in as a visitor before going to the lunch room.</strong></p>",
+      "show_lunch": false,
+      "show_absence": false,
+      "show_feedback": false,
+      "form": {
+        "name": "Lunch Room Party",
+        "button": "Send my party plans",
+        "closed": false,
+        "questions": [
+          {
+            "label": "Student's name",
+            "type": "Short answer",
+            "required": true
+          },
+          {
+            "label": "Grade",
+            "type": "Dropdown (pick one)",
+            "choices": [
+              "K3",
+              "K4",
+              "K5",
+              "1st",
+              "2nd",
+              "3rd",
+              "4th",
+              "5th",
+              "6th",
+              "7th",
+              "8th",
+              "9th",
+              "10th",
+              "11th",
+              "12th"
+            ],
+            "required": true
+          },
+          {
+            "label": "Occasion",
+            "type": "Dropdown (pick one)",
+            "choices": [
+              "Birthday",
+              "Class celebration",
+              "Other"
+            ],
+            "required": true
+          },
+          {
+            "label": "Date you would like",
+            "type": "Date",
+            "required": true
+          },
+          {
+            "label": "Second choice date",
+            "type": "Date",
+            "required": false
+          },
+          {
+            "label": "How many adults are coming?",
+            "type": "Number",
+            "required": true
+          },
+          {
+            "label": "What will you bring?",
+            "type": "Long answer",
+            "required": true,
+            "help": "Food, drinks, plates, decorations, etc."
+          },
+          {
+            "label": "Your phone number",
+            "type": "Phone",
+            "required": true
+          },
+          {
+            "label": "I understand that every visiting adult must check in at the office as a visitor before going to the lunch room.",
+            "type": "Yes/No box",
+            "required": true
+          }
+        ]
+      },
+      "anchor": "parties"
     },
     {
       "title": "Spirit Days",
