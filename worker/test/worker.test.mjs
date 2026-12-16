@@ -1046,7 +1046,7 @@ test("guide and reminders cover every tab", () => {
   assert.deepEqual(Object.keys(NOTES).sort(), [...tabs].sort());
   // Reminders start to the right of each table (Orders A:R, Conferences A:J, Tours A:I, Transcripts A:V, Inquiries A:N, Feedback A:J, Absences A:M).
   assert.deepEqual([NOTES.Orders[0], NOTES.Conferences[0], NOTES.Tours[0], NOTES.Transcripts[0], NOTES.Inquiries[0], NOTES.Feedback[0],
-    NOTES.Absences[0]], ["T1", "L1", "K1", "X1", "P1", "L1", "O1"]);
+    NOTES.Absences[0]], ["T1", "L1", "K1", "X1", "P1", "L1", "P1"]);
   // Days Off tabs: HRLY A:K, 9 A:O, 12 A:M.
   assert.deepEqual([NOTES["Days Off (HRLY)"][0], NOTES["Days Off (9)"][0], NOTES["Days Off (12)"][0]], ["M1", "Q1", "O1"]);
 });
@@ -2008,4 +2008,73 @@ test("the 7 AM run on the conference day sends each family's reminder once; othe
   await run("2026-11-16T12:00:00Z");   // never twice
   assert.equal(sent(), 1);
   assert.equal(await env.LUNCH_KV.get("confremind:2026-11-16"), "1");
+});
+
+// ------------------------------------------------------------------ absence documents (doctor's notes)
+import { validateDocument, documentPath, documentCell, teacherMail as abTeacherMail, parentMail as abParentMail } from "../src/absences.js";
+
+const PDF64 = Buffer.from("%PDF-1.4\n% a small test note\n").toString("base64");
+const PNG64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]).toString("base64");
+
+test("absence documents: PDF or photo by their first bytes, 4 MB at most, safe names", () => {
+  assert.equal(validateDocument(undefined).doc, null);
+  const pdf = validateDocument({ name: "Dr. note <1>.exe", type: "text/plain", data: PDF64 }).doc;
+  assert.equal(pdf.name, "Dr. note 1.pdf"); assert.equal(pdf.type, "application/pdf");
+  assert.equal(validateDocument({ name: "x.jpg", data: PNG64 }).doc.name, "x.png");
+  assert.match(validateDocument({ name: "x.pdf", data: Buffer.from("<html>hello there friend</html>").toString("base64") }).error, /PDF or a photo/);
+  assert.match(validateDocument({ name: "x.pdf", data: Buffer.alloc(4 * 1024 * 1024 + 10, 0x25).toString("base64") }).error, /too large/);
+  assert.match(validateDocument({ name: "x.pdf", data: "%%%" }).error, /choose the document again/);
+  const q = validateAbsence(ABS, BEFORE).absence;
+  assert.equal(documentPath(q, "AB001", pdf), "IBA Portal Uploads/Absences/AB001 Sam Smith - Dr. note 1.pdf");
+  assert.equal(documentCell("https://x.sharepoint.com/a\"b"), '=HYPERLINK("https://x.sharepoint.com/a%22b","Open document")');
+  assert.equal(documentCell("=bad()"), "'=bad()");
+});
+
+test("absence with a document: attached to the office email only; the teacher gets a separate notice", () => {
+  const q = validateAbsence(ABS, BEFORE).absence;
+  const doc = validateDocument({ name: "note.pdf", data: PDF64 }).doc;
+  const t = homeroomFor(AB_TEACHERS, q.grade);
+  const m = abOfficeMail(q, "AB001", { ABSENCE_NOTIFY: "o@s.test", ABSENCE_CC: "ibs@school.test" }, t, doc, "https://od.test/f").message;
+  assert.deepEqual(m.ccRecipients.map((r) => r.emailAddress.address), ["ibs@school.test"]);
+  assert.equal(m.attachments[0].name, "note.pdf"); assert.equal(m.attachments[0].contentBytes, PDF64);
+  assert.match(m.body.content, /href="https:\/\/od\.test\/f"/);
+  const tm = abTeacherMail(q, "AB001", {}, t).message;
+  assert.equal(tm.toRecipients[0].emailAddress.address, "lundberg@school.test");
+  assert.equal(tm.attachments, undefined);
+  assert.match(abParentMail(q, "AB001", {}, doc).message.body.content, /received your document \(note\.pdf\)/);
+});
+
+test("POST /absence with a document: saves it to OneDrive, links it in the row, adds the Document column if missing", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: BEFORE });
+  const calls = [];
+  let hasDocColumn = false;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url); calls.push({ url, init });
+    const ok = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
+    if (url.includes("/oauth2/v2.0/token")) return ok({ access_token: "at", refresh_token: "rt1", expires_in: 3600 });
+    if (url.includes("/worksheets/Teachers/usedRange")) return ok({ values: [["Grade", "Teacher", "Email"], ["3rd Grade", "Mrs. Lundberg", "lundberg@school.test"]] });
+    if (url.includes(":/content")) return ok({ webUrl: "https://ibs-my.sharepoint.com/note.pdf" }, 201);
+    if (url.includes("/tables/Reports/headerRowRange")) return ok({ text: [["Received", "Absence #", "First day", "Last day", "Student", "Grade", "Reason", "Details", "Parent", "Email", "Phone", "Teacher told", "Notes"]] });
+    if (url.includes("/tables/Reports/columns/add")) { hasDocColumn = true; return ok({}, 201); }
+    if (url.includes("/tables/Reports/rows/add")) return hasDocColumn ? ok({}, 201) : ok({ error: "InvalidArgument" }, 400);
+    if (url.includes("/workbook/")) return ok({});
+    if (url.endsWith("/me/sendMail")) return new Response(null, { status: 202 });
+    return ok({ error: "unexpected " + url }, 500);
+  };
+  const res = await worker.fetch(new Request("https://lunch.test/absence", {
+    method: "POST", body: JSON.stringify({ ...ABS, document: { name: "note.pdf", type: "application/pdf", data: PDF64 } }),
+    headers: { "Content-Type": "application/json", Origin: "https://guarantee418.github.io", "CF-Connecting-IP": "9.9.9.8" },
+  }), { ...ENV0, ABSENCE_NOTIFY: "office@school.test", LUNCH_KV: kv({ ms_refresh: "rt1" }) });
+  const out = await res.json();
+  assert.equal(res.status, 200, JSON.stringify(out));
+  assert.equal(out.document_saved, true);
+  const put = calls.find((c) => c.url.includes(":/content"));
+  assert.match(decodeURIComponent(put.url), /IBA Portal Uploads\/Absences\/[A-Z0-9]{5} Sam Smith - note\.pdf:\/content/);
+  const rows = calls.filter((c) => c.url.includes("/rows/add")).map((c) => JSON.parse(c.init.body).values[0]);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[1][13], '=HYPERLINK("https://ibs-my.sharepoint.com/note.pdf","Open document")');
+  const mails = calls.filter((c) => c.url.endsWith("/me/sendMail")).map((c) => JSON.parse(c.init.body).message);
+  assert.deepEqual(mails.map((m) => m.toRecipients[0].emailAddress.address), ["pat@example.com", "office@school.test", "lundberg@school.test"]);
+  assert.equal(mails[1].attachments.length, 1);
+  assert.equal(mails[2].attachments, undefined);
 });
