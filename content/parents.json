@@ -45,6 +45,13 @@
       "when": "Thursday, Dec. 31 at 5:30 PM",
       "graphic": "/files/nye.png",
       "hidden": false
+    },
+    {
+      "script": "Independent Baptist Church",
+      "title": "Christmas Eve Candlelight Service",
+      "when": "Thursday, Dec. 24 at 5:30 PM",
+      "graphic": "/files/christmas-eve.png",
+      "hidden": false
     }
   ],
   "tiles_script": "Inside the Corner",
