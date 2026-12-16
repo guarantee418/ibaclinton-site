@@ -17,21 +17,6 @@
       "hidden": false
     },
     {
-      "script": "All-school Christmas Play",
-      "title": "We Knead a Little Christmas",
-      "when": "December 7 at 6:00 PM",
-      "graphic": "/files/christmas-play.png",
-      "hidden": false
-    },
-    {
-      "script": "Fundraiser",
-      "title": "Christmas Market",
-      "when": "December 7 - before & after the play",
-      "text": "Many items available for purchase: home decor, crafts, ornaments, baked goods, homemade soaps",
-      "graphic": "/files/christmas-market.png",
-      "hidden": false
-    },
-    {
       "script": "7th-12th Grade",
       "title": "Semester Exams",
       "when": "December 14-17",
@@ -514,7 +499,12 @@
     {
       "title": "Articles for Parents",
       "text": "<p>Short articles from Pastor Schmidley and our teachers to encourage you at home: social media, peer pressure, standing for Christ, chapel recaps and more. The newest is first.</p>",
-      "posts": [],
+      "show_lunch": false,
+      "show_absence": false,
+      "show_feedback": false,
+      "form": {
+        "closed": false
+      },
       "anchor": "articles"
     },
     {
