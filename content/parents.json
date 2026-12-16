@@ -41,16 +41,23 @@
     },
     {
       "script": "Independent Baptist Church",
+      "title": "Christmas Eve Candlelight Service",
+      "when": "Thursday, Dec. 24 at 5:30 PM",
+      "graphic": "/files/christmas-eve.png",
+      "hidden": false
+    },
+    {
+      "script": "Independent Baptist Church",
       "title": "New Year's Eve Service",
       "when": "Thursday, Dec. 31 at 5:30 PM",
       "graphic": "/files/nye.png",
       "hidden": false
     },
     {
-      "script": "Independent Baptist Church",
-      "title": "Christmas Eve Candlelight Service",
-      "when": "Thursday, Dec. 24 at 5:30 PM",
-      "graphic": "/files/christmas-eve.png",
+      "script": "7-12 Grade",
+      "title": "Omni Night",
+      "text": "Overnight activity filled with preaching, games, and food. Cost is $70 - covers gas, registration, and food.",
+      "graphic": "/files/omni-night.png",
       "hidden": false
     }
   ],
