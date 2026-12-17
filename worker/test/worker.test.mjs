@@ -2054,7 +2054,7 @@ test("POST /absence with a document: saves it to OneDrive, links it in the row, 
     if (url.includes("/oauth2/v2.0/token")) return ok({ access_token: "at", refresh_token: "rt1", expires_in: 3600 });
     if (url.includes("/worksheets/Teachers/usedRange")) return ok({ values: [["Grade", "Teacher", "Email"], ["3rd Grade", "Mrs. Lundberg", "lundberg@school.test"]] });
     if (url.includes(":/content")) return ok({ webUrl: "https://ibs-my.sharepoint.com/note.pdf" }, 201);
-    if (url.includes("/tables/Reports/headerRowRange")) return ok({ text: [["Received", "Absence #", "First day", "Last day", "Student", "Grade", "Reason", "Details", "Parent", "Email", "Phone", "Teacher told", "Notes"]] });
+    if (url.includes("/tables/Reports/headerRowRange")) return ok({ values: [["Received", "Absence #", "First day", "Last day", "Student", "Grade", "Reason", "Details", "Parent", "Email", "Phone", "Teacher told", "Notes"]] });
     if (url.includes("/tables/Reports/columns/add")) { hasDocColumn = true; return ok({}, 201); }
     if (url.includes("/tables/Reports/rows/add")) return hasDocColumn ? ok({}, 201) : ok({ error: "InvalidArgument" }, 400);
     if (url.includes("/workbook/")) return ok({});

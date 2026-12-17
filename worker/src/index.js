@@ -208,12 +208,13 @@ async function admin(request, env) {
     if (await ensureTranscriptTab(call)) added.push("Transcripts");
     if (await ensureInquiryTab(call)) added.push("Inquiries");
     if (await ensureFeedbackTab(call)) added.push("Feedback");
+    const absenceErrors = [];
     if (await ensureAbsenceTab(call)) added.push("Absences");
-    else if (await addAbsenceColumns(call)) added.push("Absences: Document column");
+    else if (await addAbsenceColumns(call, (e) => absenceErrors.push(e))) added.push("Absences: Document column");
     if (await ensureStaffTab(call)) added.push("Staff Families");
     if (await ensureGradelinkTab(call)) added.push("Gradelink");
     const filled = body.teacher_emails ? await fillTeacherEmails(call, body.teacher_emails) : 0;
-    return json({ ok: true, tabs_added: added, teacher_emails_filled: filled, homerooms_tab: await checkHomerooms(call),
+    return json({ ok: true, tabs_added: added, absence_columns: absenceErrors.length ? absenceErrors : "ok", teacher_emails_filled: filled, homerooms_tab: await checkHomerooms(call),
       gradelink_tab: await checkGradelink(call) }, 200, {});
   }
   if (body.action === "monday") { // makes one Monday.com board ("board": inquiry, tour, transcript) and its columns if missing
@@ -883,7 +884,11 @@ async function absence(request, env, cors) {
   const row = { index: null, values: [absenceRow(q, id, eastern(new Date(), true), teacher, cell)] };
   let add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
   if (add.status === 404 && await ensureAbsenceTab(call)) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
-  else if (add.status === 400 && await addAbsenceColumns(call)) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
+  else if (add.status === 400) {
+    // Most likely the Document column is missing: add it, or else save the row without the link (the office email has it).
+    if (await addAbsenceColumns(call)) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
+    if (!add.ok) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, { index: null, values: [row.values[0].slice(0, -1)] });
+  }
   if (!add.ok) {
     console.error("absence workbook", add.status, await add.text());
     return json({ ok: false, error: "We couldn't save your report" }, 502, cors);
