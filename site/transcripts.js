@@ -113,7 +113,7 @@
         f.hidden = true;
         done.innerHTML = '<div class="notice tr-paystep"><p class="tr-step">Step 2 of 2</p>' +
           "<h2>Pay the " + money(r.amount) + " transcript fee</h2>" +
-          "<p>Your request is sent as soon as your payment goes through. We accept credit and debit cards.</p>" +
+          "<p>Your request is sent as soon as your payment goes through. You can pay by credit or debit card, bank account (ACH), Apple Pay or Google Pay.</p>" +
           '<div id="tr-card" class="tr-card"><p>Loading the secure payment form…</p></div>' +
           '<p id="tr-card-status" role="status"></p>' +
           '<p><button type="button" class="btn-link" id="tr-card-back">Go back and change my request</button></p></div>';
