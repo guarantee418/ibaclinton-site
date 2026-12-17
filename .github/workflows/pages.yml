@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.first_try.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Build the site
@@ -34,7 +34,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # GitHub sometimes can't see the just-uploaded artifact yet ("No artifacts named github-pages",
+      # 11/10, 11/24, 12/17). Wait and try again with the same upload instead of failing the publish.
+      - id: first_try
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before trying again
+        if: steps.first_try.outcome == 'failure'
+        run: sleep 60
       - id: deployment
+        if: steps.first_try.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Keep the published lunch menu and conference schedule in git
         # The order service (worker/) reads site/lunch/menu.json, site/conferences/schedule.json,
