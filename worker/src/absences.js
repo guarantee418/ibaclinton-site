@@ -58,10 +58,11 @@ export async function ensureAbsenceTab(call) {
 }
 
 // Adds any column of COLUMNS the Reports table doesn't have yet (Document, since 12/2026), at its end.
-export async function addAbsenceColumns(call) {
-  const r = await call("GET", `/tables/${TABLE}/headerRowRange?$select=text`);
-  if (!r.ok) return 0;
-  const have = (((await r.json()).text || [])[0] || []).map((h) => String(h).trim());
+// Returns how many it added; a failure is logged and reported through onError (setup shows it).
+export async function addAbsenceColumns(call, onError = () => {}) {
+  const r = await call("GET", `/tables/${TABLE}/headerRowRange?$select=values`);
+  if (!r.ok) { const e = `headings ${r.status} ${(await r.text()).slice(0, 200)}`; console.error("absence columns", e); onError(e); return 0; }
+  const have = (((await r.json()).values || [])[0] || []).map((h) => String(h).trim());
   const missing = COLUMNS.filter((c) => !have.includes(c));
   if (!missing.length) return 0;
   // The tab's reminder sat at O1, right where the new column grows; it moves to NOTES' place (P1).
@@ -70,7 +71,8 @@ export async function addAbsenceColumns(call) {
   let added = 0;
   for (const name of missing) {
     const a = await call("POST", `/tables/${TABLE}/columns/add`, { index: null, name });
-    if (a.ok) added++; else console.error("absence column", name, a.status, await a.text());
+    if (a.ok) added++;
+    else { const e = `add ${name} ${a.status} ${(await a.text()).slice(0, 200)}`; console.error("absence column", e); onError(e); }
   }
   const [start, lines] = NOTES[SHEET];
   const col = start.replace(/\d+/g, "");
