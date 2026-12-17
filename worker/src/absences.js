@@ -5,14 +5,30 @@
 // tab when it is missing). The parent gets a confirmation; ABSENCE_NOTIFY (the office) gets the details, with the
 // student's homeroom teacher (Teachers tab, matched by grade) Cc'd when the tab has an email for that grade, and
 // ABSENCE_CC (the ibs@ office) Cc'd on every one.
+//
+// A parent may attach one document (a doctor's note: PDF or photo). It is saved in the office OneDrive under
+// DOC_FOLDER, its link goes in the row's Document column, and it is attached to the office email. The homeroom
+// teacher then gets a separate notice without it, so a medical note goes only to the office.
 
 import { GRADES as HOMEROOM_GRADES } from "./homerooms.js";
+import { NOTES } from "./guide.js";
 
 export const SHEET = "Absences";
 export const TABLE = "Reports";
 export const COLUMNS = ["Received", "Absence #", "First day", "Last day", "Student", "Grade", "Reason", "Details",
-  "Parent", "Email", "Phone", "Teacher told", "Notes"];
-const WIDTHS = [130, 85, 85, 85, 160, 120, 150, 260, 160, 200, 110, 140, 240];
+  "Parent", "Email", "Phone", "Teacher told", "Notes", "Document"];
+const WIDTHS = [130, 85, 85, 85, 160, 120, 150, 260, 160, 200, 110, 140, 240, 140];
+export const DOC_FOLDER = "IBA Portal Uploads/Absences";
+export const DOC_MAX = 4 * 1024 * 1024; // bytes, after the browser shrinks a photo
+const ATTACH_MAX = 3 * 1024 * 1024; // Graph sendMail takes attachments up to about 3 MB; bigger ones are link only
+// File types a parent may send, told apart by their first bytes (not by the name the browser gives).
+const DOC_TYPES = [
+  { ext: "pdf", type: "application/pdf", test: (b) => b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 },
+  { ext: "jpg", type: "image/jpeg", test: (b) => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  { ext: "png", type: "image/png", test: (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+  { ext: "heic", type: "image/heic", test: (b) => b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70 &&
+    /^(heic|heix|hevc|mif1|msf1|heif)$/.test(String.fromCharCode(b[8], b[9], b[10], b[11])) },
+];
 
 export const GRADES = HOMEROOM_GRADES.map(([g]) => g); // the Teachers tab's grade labels, youngest first
 export const REASONS = ["Illness", "Medical or dental appointment", "Family matter", "Travel", "Other"];
@@ -39,6 +55,60 @@ export async function ensureAbsenceTab(call) {
       ["Keep the column names as they are."]],
   });
   return true;
+}
+
+// Adds any column of COLUMNS the Reports table doesn't have yet (Document, since 12/2026), at its end.
+export async function addAbsenceColumns(call) {
+  const r = await call("GET", `/tables/${TABLE}/headerRowRange?$select=text`);
+  if (!r.ok) return 0;
+  const have = (((await r.json()).text || [])[0] || []).map((h) => String(h).trim());
+  const missing = COLUMNS.filter((c) => !have.includes(c));
+  if (!missing.length) return 0;
+  // The tab's reminder sat at O1, right where the new column grows; it moves to NOTES' place (P1).
+  const s = `/worksheets/${SHEET}`;
+  await call("POST", `${s}/range(address='O1:O15')/clear`, { applyTo: "All" });
+  let added = 0;
+  for (const name of missing) {
+    const a = await call("POST", `/tables/${TABLE}/columns/add`, { index: null, name });
+    if (a.ok) added++; else console.error("absence column", name, a.status, await a.text());
+  }
+  const [start, lines] = NOTES[SHEET];
+  const col = start.replace(/\d+/g, "");
+  await call("PATCH", `${s}/range(address='${col}1:${col}${lines.length}')`, { values: lines.map((l) => [l]) });
+  await call("PATCH", `${s}/range(address='N:N')/format`, { columnWidth: WIDTHS[13] });
+  return added;
+}
+
+// The optional document: { name, type, data } with data in base64. Returns { doc } (null when none) or { error }.
+export function validateDocument(d) {
+  if (d == null || d === "") return { doc: null };
+  if (typeof d !== "object" || typeof d.data !== "string" || !d.data) return { error: "Please choose the document again" };
+  if (d.data.length > Math.ceil(DOC_MAX / 3) * 4 + 4) return { error: "The document is too large (4 MB at most)" };
+  let bytes;
+  try {
+    const bin = atob(d.data.replace(/\s/g, ""));
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  } catch { return { error: "Please choose the document again" }; }
+  if (!bytes.length || bytes.length > DOC_MAX) return { error: "The document is too large (4 MB at most)" };
+  const kind = DOC_TYPES.find((k) => bytes.length > 12 && k.test(bytes));
+  if (!kind) return { error: "The document must be a PDF or a photo (JPG, PNG or HEIC)" };
+  const base = String(d.name || "").replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9 ._()-]+/g, " ").replace(/\s+/g, " ")
+    .trim().slice(0, 60) || "Document";
+  return { doc: { name: `${base}.${kind.ext}`, type: kind.type, bytes, base64: d.data.replace(/\s/g, "") } };
+}
+
+// Where the document is saved in the office OneDrive: "<folder>/<report #> <student> - <file name>".
+export function documentPath(q, id, doc) {
+  const clean = (s) => String(s).replace(/[\\/:*?"<>|#%]+/g, " ").replace(/\s+/g, " ").trim();
+  return `${DOC_FOLDER}/${id} ${clean(`${q.first} ${q.last}`)} - ${clean(doc.name)}`;
+}
+
+// The Document cell: a link to the saved file, or a note when saving it failed.
+export function documentCell(link) {
+  if (!link) return "";
+  if (!/^https:\/\//.test(link)) return text(link);
+  return `=HYPERLINK("${link.replace(/"/g, "%22")}","Open document")`;
 }
 
 export function validateAbsence(body, now) {
@@ -75,17 +145,19 @@ export function homeroomFor(teachers, grade) {
   return t ? { teacher: t.teacher, email: t.email } : null;
 }
 
-export function absenceRow(q, id, received, teacher) {
+export function absenceRow(q, id, received, teacher, docCell = "") {
   return [received, id, usDate(q.from), q.to ? usDate(q.to) : "", text(`${q.first} ${q.last}`), q.grade, q.reason,
-    text(q.details), text(q.parent), q.email, text(q.phone), teacher ? text(teacher.teacher) : "No email on Teachers tab", ""];
+    text(q.details), text(q.parent), q.email, text(q.phone), teacher ? text(teacher.teacher) : "No email on Teachers tab", "",
+    docCell];
 }
 
-export function parentMail(q, id, env) {
+export function parentMail(q, id, env, doc = null) {
   const e = escapeHtml;
   const content =
     `<p>Dear ${e(q.parent)},</p>` +
     `<p>Thank you for letting us know. We received your absence report for <b>${e(q.first)} ${e(q.last)}</b> ` +
     `(${e(q.grade)}): <b>${e(when(q))}</b>, ${e(q.reason.toLowerCase())}. Your report number is <b>${e(id)}</b>.</p>` +
+    (doc ? `<p>We also received your document (${e(doc.name)}). Only the school office sees it.</p>` : "") +
     `<p>The school office and your child's homeroom teacher have been told. If anything changes, reply to this ` +
     `email or call the school office at (301) 856-1616.</p>` +
     `<p>Gratefully,<br>${e(env.SIGNATURE || "Independent Baptist Academy").replace(/\n/g, "<br>")}</p>`;
@@ -98,15 +170,22 @@ export function parentMail(q, id, env) {
   return { message, saveToSentItems: true };
 }
 
-export function officeMail(q, id, env, teacher) {
+// With a document (doc: { name, type, base64, bytes }, link: its OneDrive address or ""), the file is attached when
+// small enough, and the teacher is left off (see teacherMail).
+export function officeMail(q, id, env, teacher, doc = null, link = "") {
   const e = escapeHtml;
+  const attach = doc && doc.bytes.length <= ATTACH_MAX;
+  const docLine = !doc ? "" : `<p><b>The parent sent a document${attach ? " (attached)" : ""}:</b> ` +
+    (link ? `<a href="${e(link)}">${e(doc.name)}</a>, saved in the office OneDrive (${e(DOC_FOLDER)}) and linked on the Absences tab.`
+      : `${e(doc.name)}. It could not be saved to OneDrive${attach ? "" : " or attached; please ask the parent to email it"}.`) + `</p>`;
   const lines = [`Student: ${q.first} ${q.last}, ${q.grade}`, `Absent: ${when(q)}`,
     `Reason: ${q.reason}${q.details ? ` (${q.details})` : ""}`, `Parent: ${q.parent}, ${q.email}, ${q.phone}`];
   const content =
     `<p>A parent reported an absence on the website:</p>` +
-    `<p style="margin:12px 0">${lines.map(e).join("<br>")}</p>` +
+    `<p style="margin:12px 0">${lines.map(e).join("<br>")}</p>` + docLine +
     `<p>Reply to this email to answer the parent. Every report is on the Absences tab of the office workbook ` +
-    `(report ${e(id)}).${teacher ? "" : " No homeroom teacher email is on the Teachers tab for this grade, so the teacher was not told."}</p>`;
+    `(report ${e(id)}).${teacher ? (doc ? " The homeroom teacher got a separate notice without the document." : "")
+      : " No homeroom teacher email is on the Teachers tab for this grade, so the teacher was not told."}</p>`;
   const message = {
     subject: `Absence: ${q.first} ${q.last} (${q.grade}), ${when(q)}`,
     body: { contentType: "HTML", content },
@@ -115,9 +194,34 @@ export function officeMail(q, id, env, teacher) {
   };
   const cc = String(env.ABSENCE_CC || "").split(",").map((a) => a.trim()).filter(Boolean)
     .map((address) => ({ emailAddress: { address } }));
-  if (teacher) cc.unshift({ emailAddress: { address: teacher.email, name: teacher.teacher } });
+  if (teacher && !doc) cc.unshift({ emailAddress: { address: teacher.email, name: teacher.teacher } });
   if (cc.length) message.ccRecipients = cc;
+  if (attach) {
+    message.attachments = [{ "@odata.type": "#microsoft.graph.fileAttachment", name: doc.name, contentType: doc.type,
+      contentBytes: doc.base64 }];
+  }
   return { message, saveToSentItems: true };
+}
+
+// The homeroom teacher's own notice when the parent sent a document (the document stays with the office).
+export function teacherMail(q, id, env, teacher) {
+  const e = escapeHtml;
+  const lines = [`Student: ${q.first} ${q.last}, ${q.grade}`, `Absent: ${when(q)}`,
+    `Reason: ${q.reason}${q.details ? ` (${q.details})` : ""}`, `Parent: ${q.parent}, ${q.email}, ${q.phone}`];
+  const content =
+    `<p>A parent reported an absence on the website for a student in your homeroom:</p>` +
+    `<p style="margin:12px 0">${lines.map(e).join("<br>")}</p>` +
+    `<p>The parent also sent a document, which went to the school office. Reply to this email to answer the parent ` +
+    `(report ${e(id)}).</p>`;
+  return {
+    message: {
+      subject: `Absence: ${q.first} ${q.last} (${q.grade}), ${when(q)}`,
+      body: { contentType: "HTML", content },
+      toRecipients: [{ emailAddress: { address: teacher.email, name: teacher.teacher } }],
+      replyTo: [{ emailAddress: { address: q.email, name: q.parent } }],
+    },
+    saveToSentItems: true,
+  };
 }
 
 // Removes one TEST report by its number (admin upkeep); only a row whose Student starts with "TEST".

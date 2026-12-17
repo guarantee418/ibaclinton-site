@@ -59,8 +59,9 @@ import { TABLE as TOUR_TABLE, COLUMNS as TOUR_COLUMNS, addMissingColumns as addT
   tourConflict, validateSignup } from "./tours.js";
 import { TABLE as INQUIRY_TABLE, deleteTestInquiry, ensureInquiryTab, familyMail as inquiryFamilyMail, inquiryRow,
   officeMail as inquiryOfficeMail, validateInquiry } from "./inquiries.js";
-import { TABLE as ABSENCE_TABLE, absenceRow, deleteTestAbsence, ensureAbsenceTab, homeroomFor, officeMail as absenceOfficeMail,
-  parentMail as absenceParentMail, validateAbsence } from "./absences.js";
+import { TABLE as ABSENCE_TABLE, absenceRow, addAbsenceColumns, deleteTestAbsence, documentCell, documentPath, ensureAbsenceTab,
+  homeroomFor, officeMail as absenceOfficeMail, parentMail as absenceParentMail, teacherMail as absenceTeacherMail,
+  validateAbsence, validateDocument } from "./absences.js";
 import { ensureStaffTab, isStaffFamily, readStaffFamilies } from "./staff.js";
 import { checkGradelink, ensureGradelinkTab, resetWeekBoxes, tryGradelink } from "./gradelink.js";
 import { TABLE as FEEDBACK_TABLE, deleteTestFeedback, ensureFeedbackTab, feedbackRow, validateFeedback } from "./feedback.js";
@@ -208,6 +209,7 @@ async function admin(request, env) {
     if (await ensureInquiryTab(call)) added.push("Inquiries");
     if (await ensureFeedbackTab(call)) added.push("Feedback");
     if (await ensureAbsenceTab(call)) added.push("Absences");
+    else if (await addAbsenceColumns(call)) added.push("Absences: Document column");
     if (await ensureStaffTab(call)) added.push("Staff Families");
     if (await ensureGradelinkTab(call)) added.push("Gradelink");
     const filled = body.teacher_emails ? await fillTeacherEmails(call, body.teacher_emails) : 0;
@@ -846,10 +848,11 @@ async function inquiry(request, env, cors, ctx) {
 async function absence(request, env, cors) {
   if (!cors["Access-Control-Allow-Origin"]) return json({ ok: false, error: "Not allowed" }, 403, cors);
   const text = await request.text();
-  if (text.length > 6000) return json({ ok: false, error: "Too large" }, 413, cors);
+  if (text.length > 6000000) return json({ ok: false, error: "The document is too large (4 MB at most)" }, 413, cors);
   let body;
   try { body = JSON.parse(text); } catch { return json({ ok: false, error: "Bad request" }, 400, cors); }
   if (body.website) return json({ ok: true, absence_id: "0", email_sent: true }, 200, cors); // spam trap
+  if (!body.document && text.length > 6000) return json({ ok: false, error: "Too large" }, 413, cors);
 
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (await tooMany(env, ip, "rlab")) {
@@ -858,6 +861,9 @@ async function absence(request, env, cors) {
   const checked = validateAbsence(body, Date.now());
   if (checked.error) return json({ ok: false, error: checked.error }, 400, cors);
   const q = checked.absence;
+  const docChecked = validateDocument(body.document);
+  if (docChecked.error) return json({ ok: false, error: docChecked.error }, 400, cors);
+  const doc = docChecked.doc;
   const token = await accessToken(env);
   if (!token) return json({ ok: false, error: "Online absence reports aren't connected yet" }, 503, cors);
 
@@ -865,20 +871,34 @@ async function absence(request, env, cors) {
   let teacher = null;
   try { teacher = homeroomFor(await readTeachers(call), q.grade); } catch (err) { console.error("absence teachers", err); }
   const id = newOrderId();
-  const row = { index: null, values: [absenceRow(q, id, eastern(new Date(), true), teacher)] };
+  // The document goes to the office OneDrive first, so its link can go in the row.
+  let link = "";
+  if (doc) {
+    const up = await fetch(`${GRAPH}/me/drive/root:/${encodePath(documentPath(q, id, doc))}:/content?@microsoft.graph.conflictBehavior=rename`,
+      { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": doc.type }, body: doc.bytes });
+    if (up.ok) link = String((await up.json()).webUrl || "");
+    else console.error("absence document", up.status, await up.text());
+  }
+  const cell = doc ? documentCell(link || "Couldn't be saved; see the office email") : "";
+  const row = { index: null, values: [absenceRow(q, id, eastern(new Date(), true), teacher, cell)] };
   let add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
   if (add.status === 404 && await ensureAbsenceTab(call)) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
+  else if (add.status === 400 && await addAbsenceColumns(call)) add = await call("POST", `/tables/${ABSENCE_TABLE}/rows/add`, row);
   if (!add.ok) {
     console.error("absence workbook", add.status, await add.text());
     return json({ ok: false, error: "We couldn't save your report" }, 502, cors);
   }
-  const mail = await graph(token, "POST", "/me/sendMail", absenceParentMail(q, id, env));
+  const mail = await graph(token, "POST", "/me/sendMail", absenceParentMail(q, id, env, doc));
   if (!mail.ok) console.error("absence mail", mail.status, await mail.text());
   if (env.ABSENCE_NOTIFY) {
-    const o = await graph(token, "POST", "/me/sendMail", absenceOfficeMail(q, id, env, teacher));
+    const o = await graph(token, "POST", "/me/sendMail", absenceOfficeMail(q, id, env, teacher, doc, link));
     if (!o.ok) console.error("absence office mail", o.status, await o.text());
   }
-  return json({ ok: true, absence_id: id, email_sent: mail.ok }, 200, cors);
+  if (doc && teacher) {
+    const t = await graph(token, "POST", "/me/sendMail", absenceTeacherMail(q, id, env, teacher));
+    if (!t.ok) console.error("absence teacher mail", t.status, await t.text());
+  }
+  return json({ ok: true, absence_id: id, email_sent: mail.ok, document_saved: doc ? Boolean(link) : undefined }, 200, cors);
 }
 
 // ------------------------------------------------------------------ Feedback for Administration

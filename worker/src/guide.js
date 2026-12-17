@@ -182,10 +182,11 @@ export const NOTES = {
     "• Name, email and phone are optional: '(no name)' means the parent didn't sign.",
     "• Change Status as you go (for example Read, Answered) and use Notes for what was done.",
   ]],
-  Absences: ["O1", [
+  Absences: ["P1", [
     "How to use this tab (full steps: How to use tab)",
     "• Each absence reported on the website adds one row. The office gets an email; ibs@ and the homeroom teacher are Cc'd.",
     "• 'Teacher told' names the teacher who was Cc'd; 'No email on Teachers tab' means tell them yourself.",
+    "• Document: a doctor's note the parent sent. Click 'Open document' (saved in OneDrive, IBA Portal Uploads > Absences); it is also attached to the office email. The teacher doesn't get it.",
     "• Sort by First day to see who is out on a given day. Use Notes for anything worth remembering.",
   ]],
   "Days Off (HRLY)": ["M1", [
@@ -298,8 +299,9 @@ export const GUIDE = [
   ["gap"],
   ["head", "Absence reports: Absences tab"],
   ["step", "1", "Parents report an absence in The Kings Corner on the website (Report an Absence). Each report adds a row: first and last day, student, grade, reason, parent and contact. The parent gets a confirmation; iba@ gets the details, with ibs@ and the homeroom teacher Cc'd."],
-  ["step", "2", "The homeroom teacher comes from the Teachers tab (matched by grade). 'Teacher told' shows who was Cc'd; 'No email on Teachers tab' means the teacher wasn't told, so please pass it on."],
-  ["step", "3", "To see who is out on a day, sort or filter the First day column. Use Notes for anything worth remembering (called in, doctor's note received, and so on)."],
+  ["step", "2", "A parent may attach one document (a doctor's note, PDF or photo). The Document column links to it (saved in OneDrive, IBA Portal Uploads > Absences) and it is attached to iba@'s email. Then the teacher gets a separate notice without the document."],
+  ["step", "3", "The homeroom teacher comes from the Teachers tab (matched by grade). 'Teacher told' shows who was Cc'd; 'No email on Teachers tab' means the teacher wasn't told, so please pass it on."],
+  ["step", "4", "To see who is out on a day, sort or filter the First day column. Use Notes for anything worth remembering (called in, doctor's note received, and so on)."],
   ["gap"],
   ["head", "Staff days off: Days Off tabs"],
   ["step", "1", "The three Days Off tabs are laid out like the Record of Employee Days Off: one row per employee on the tab for their pay type (HRLY = hourly, 9 = 9-month, 12 = 12-month), then a Date and Reason pair for each day or stretch off. The website never writes to these tabs; the office types them."],
