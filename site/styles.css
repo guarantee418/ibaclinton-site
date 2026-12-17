@@ -431,3 +431,6 @@ form.info label.lunch-week-pick{font-weight:700}
 .tp-meeting .tp-date{display:inline-block;margin-right:8px;background:var(--cream);color:var(--navy-d);font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px}
 .tp-notes{padding:0 18px 16px;border-top:1px solid var(--line)}
 .kc-post .tp-notes p.kc-post-by{margin:12px 0 0;font-style:italic;font-weight:700;color:var(--navy)}
+/* form-memory.js: the line above a form it filled in */
+.fm-note{font-size:.92rem;color:#444;background:#f6f1fa;border-left:3px solid #541f78;border-radius:3px;padding:.5rem .8rem;margin:0 0 .8rem}
+.fm-note button{background:none;border:0;padding:0 0 0 .5rem;color:#541f78;text-decoration:underline;cursor:pointer;font:inherit}

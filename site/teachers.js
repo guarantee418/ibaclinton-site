@@ -37,7 +37,11 @@
     var files = api + "/teachers/file/" + encodeURIComponent(d.files) + "/";
     holder.innerHTML = '<div class="tp-bar"><div class="kc-in"><span>Signed in to The King’s Court</span>' +
       '<button type="button" class="tp-out">Sign out</button></div></div>' + String(d.html).split("__TP_FILES__/").join(files);
-    holder.querySelector(".tp-out").addEventListener("click", function () { keep(""); location.replace(location.pathname); });
+    holder.querySelector(".tp-out").addEventListener("click", function () { 
+      keep("");
+      if (window.ibaFormMemory) window.ibaFormMemory.forget(); // a shared computer: no drafts or details left behind
+      location.replace(location.pathname);
+    });
     box.parentNode.removeChild(box); // kings.js works on the first .kc on the page: the portal's
     holder.hidden = false;
     addScript("kings.js");

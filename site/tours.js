@@ -153,6 +153,11 @@
       last.querySelector("[name=c" + n + "_first]").focus();
       renumber();
     });
+    // form-memory.js: make room for every child in a saved draft.
+    f.ibaEnsure = function (counts) {
+      var want = Object.keys(counts).filter(function (k) { return /^c\d+_first$/.test(k); }).length;
+      while (kids().length < Math.min(want, MAX_CHILDREN)) { box.insertAdjacentHTML("beforeend", child(kids().length + 1)); renumber(); }
+    };
     box.addEventListener("click", function (e) {
       var b = e.target.closest(".tour-remove");
       if (!b) return;
@@ -212,6 +217,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d.ok) {
+            if (window.ibaFormSent) window.ibaFormSent(f); 
             done[t.id] = { email_sent: d.email_sent };
             taken = taken || {};
             taken[t.id] = (taken[t.id] || 0) + 1;

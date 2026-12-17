@@ -165,6 +165,7 @@
           btn.disabled = false; btn.textContent = submitLabel();
           return;
         }
+        if (window.ibaFormSent) window.ibaFormSent(f); 
         var w = b.who, fee = w === "alumni" ? r.fee_alumni : r.fee_student, pay = "";
         if (fee && r.paid) pay = "<p><b>Your transcript fee is paid.</b> Thank you!</p>";
         else if (fee && w === "student") pay = "<p>The " + money(fee) + " transcript fee will be added to your Gradelink account. We’ll send the transcript once it is paid.</p>";
