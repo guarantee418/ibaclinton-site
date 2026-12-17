@@ -83,7 +83,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (!d.ok) { if (d.taken) loadSlots(); throw new Error(d.error || ""); }
-          f.reset(); f.hidden = true;
+          if (window.ibaFormSent) window.ibaFormSent(f); f.reset(); f.hidden = true;
           show("ok", "<b>Thank you!</b> Your response was sent (number " + String(d.response_id).replace(/[<>&]/g, "") + "). " +
             (d.email_sent ? "A confirmation has been emailed to you." : "We couldn’t send the confirmation email, but your response was received."));
         })

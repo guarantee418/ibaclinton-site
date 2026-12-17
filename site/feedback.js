@@ -21,7 +21,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) throw new Error(d.error || "");
-        f.reset(); f.hidden = true;
+        if (window.ibaFormSent) window.ibaFormSent(f); f.reset(); f.hidden = true;
         show("ok", "<b>Thank you!</b> Your feedback was sent to the administration. We’ll be in touch if a reply is needed.");
       })
       .catch(function (err) {

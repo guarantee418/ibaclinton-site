@@ -50,7 +50,7 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d.ok) throw new Error(d.error || "");
-        f.reset(); f.hidden = true;
+        if (window.ibaFormSent) window.ibaFormSent(f); f.reset(); f.hidden = true;
         show("ok", "<b>Thank you!</b> The absence was reported to the school office and your child’s teacher" +
           (b.document ? ", and your document went to the office. " : ". ") +
           "A confirmation email is on its way" + (d.email_sent ? "." : " (if it doesn’t arrive, please call the office)."));

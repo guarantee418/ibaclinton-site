@@ -490,7 +490,7 @@ def version_scripts(html):
             return m.group(0)
         v = __import__("hashlib").sha256(f.read_bytes()).hexdigest()[:10]
         return f'src="{m.group(1)}{m.group(2)}.js?v={v}"'
-    return re.sub(r'src="((?:\.\./)*)([a-z0-9-]+)\.js"', add, html)
+    return re.sub(r'src="((?:\.\.?/)*)([a-z0-9-]+)\.js"', add, html)
 
 # Old addresses that moved; each gets a small page that sends visitors (and search engines) to the new one.
 REDIRECTS = {"about-copy": "staff/"}

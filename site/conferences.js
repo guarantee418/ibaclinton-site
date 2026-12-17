@@ -157,6 +157,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d.ok) {
+            if (window.ibaFormSent) window.ibaFormSent(form); 
             booked[t.id] = { time: d.time, slot: chosen, email_sent: d.email_sent };
             parent = { parent_first: b.parent_first, parent_last: b.parent_last, email: b.email, phone: b.phone };
             save();

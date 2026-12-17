@@ -73,10 +73,10 @@
     Array.prototype.forEach.call(form.elements, function (el) { el.disabled = true; });
   }
 
-  addBtn.addEventListener("click", function () {
-    var c = template.cloneNode(true);
-    list.appendChild(c); showWeek(); refresh(); c.querySelector("[name=student]").focus();
-  });
+  function addChild() { var c = template.cloneNode(true); list.appendChild(c); showWeek(); refresh(); return c; }
+  addBtn.addEventListener("click", function () { addChild().querySelector("[name=student]").focus(); });
+  // form-memory.js: make room for the students of a saved draft or the last order.
+  form.ibaEnsure = function (counts) { while (children().length < Math.min(counts.student || 1, MAX)) addChild(); };
   list.addEventListener("click", function (e) {
     if (e.target.classList.contains("lunch-remove")) { e.target.closest(".lunch-child").remove(); refresh(); }
   });
@@ -136,6 +136,7 @@
     }).then(function (r) { return r.json().then(function (d) { return {ok: r.ok, data: d}; }); })
       .then(function (r) {
         if (!r.ok || !r.data.ok) throw new Error(r.data.error || "");
+        if (window.ibaFormSent) window.ibaFormSent(form); 
         form.hidden = true;
         var p = document.createElement("div");
         p.className = "notice ok"; p.setAttribute("role", "status");
