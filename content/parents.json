@@ -17,21 +17,6 @@
       "hidden": false
     },
     {
-      "script": "7th-12th Grade",
-      "title": "Semester Exams",
-      "when": "December 14-17",
-      "graphic": "/files/exams.png",
-      "hidden": false
-    },
-    {
-      "script": "All Grades",
-      "title": "Classroom Christmas Parties",
-      "when": "Friday, December 18",
-      "text": "NOON DISMISSAL - NO LATE STAY",
-      "graphic": "/files/christmas-parties.png",
-      "hidden": false
-    },
-    {
       "script": "Christmas Break",
       "title": "NO SCHOOL",
       "when": "December 21 - January 4",
