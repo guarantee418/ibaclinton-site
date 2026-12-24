@@ -84,6 +84,7 @@ section{padding:clamp(3rem,7vw,5.5rem) 0}
 .stat b{display:block;font:700 2.2rem/1.1 var(--serif);color:var(--navy)}
 .stat span{color:var(--muted);font-size:.9rem}
 .cream{background:var(--cream)}
+section.after{padding-top:0}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center}
 .two img{border-radius:4px;aspect-ratio:4/3;object-fit:cover;width:100%}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-top:2rem}
