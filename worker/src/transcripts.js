@@ -57,7 +57,8 @@ export async function ensureTranscriptTab(call) {
 // What the page needs to show: the fees and whether alumni can pay online.
 export function settings(env) {
   return { fee_alumni: fee(env.TRANSCRIPT_FEE_ALUMNI), fee_student: fee(env.TRANSCRIPT_FEE_STUDENT),
-    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL), card: cardPay(env), card_test: cardTest(env) };
+    pay_url: payUrl(env), pay_total: fee(env.TRANSCRIPT_PAY_TOTAL), card: cardPay(env), card_test: cardTest(env),
+    ...(captchaOn(env) ? { captcha: String(env.TURNSTILE_SITE_KEY).trim() } : {}) };
 }
 
 // Card payments inside the form (North Embedded Checkout). TRANSCRIPT_CARD: "on" = every alumni request pays by card;
@@ -77,6 +78,29 @@ export function cardAmount(env) {
 // Whether this request is paid by card before it is saved.
 export function needsCard(q, env) {
   return q.who === "alumni" && (cardPay(env) || (cardTest(env) && q.card_test === true));
+}
+
+// CAPTCHA before a card session is opened (Cloudflare Turnstile), so nobody can run stolen card numbers through the
+// form by script. On when TURNSTILE_SITE_KEY (wrangler.toml, public) and the secret TURNSTILE_SECRET are both set.
+export const CAPTCHA_ACTION = "transcript-pay";
+const TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+
+export function captchaOn(env) {
+  return !!String(env.TURNSTILE_SITE_KEY || "").trim() && !!env.TURNSTILE_SECRET;
+}
+
+// True only when Cloudflare says this token is good, for this form, on one of our own pages. Any doubt is a no.
+export async function captchaPassed(env, token, ip, fetcher = fetch) {
+  if (typeof token !== "string" || !token || token.length > 2048) return false;
+  const hosts = String(env.ALLOWED_ORIGINS || "").split(",").map((o) => o.trim().replace(/^https?:\/\//, "")).filter(Boolean);
+  try {
+    const r = await fetcher(TURNSTILE, { method: "POST", headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(10000), body: JSON.stringify({ secret: env.TURNSTILE_SECRET, response: token, remoteip: ip }) });
+    const j = await r.json();
+    if (r.ok && j.success === true && j.action === CAPTCHA_ACTION && hosts.includes(j.hostname)) return true;
+    console.error("transcript captcha", r.status, (j["error-codes"] || []).join(","), j.action, j.hostname);
+  } catch (err) { console.error("transcript captcha", err && err.message); }
+  return false;
 }
 
 const NORTH = "https://checkout.north.com";
