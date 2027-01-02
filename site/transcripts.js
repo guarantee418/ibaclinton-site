@@ -12,6 +12,24 @@
   function card() { return !!fees && (fees.card || (fees.card_test && cardTest)); }
   f.hidden = false;
 
+  // CAPTCHA before the card step (Cloudflare Turnstile), only when the service sends its site key (fees.captcha).
+  var capBox = document.getElementById("tr-captcha"), capId = null, capLoading = false;
+  function needsCaptcha() { return who() === "alumni" && card() && !!fees.captcha; }
+  function showCaptcha() {
+    if (!capBox) return;
+    capBox.hidden = !needsCaptcha();
+    if (capBox.hidden || capLoading) return;
+    capLoading = true;
+    var s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.onload = function () {
+      capId = window.turnstile.render(capBox, { sitekey: fees.captcha, action: "transcript-pay", size: "flexible", theme: "light" });
+    };
+    s.onerror = function () { capLoading = false; }; // tries again on the next change to the form
+    document.head.appendChild(s);
+  }
+  function captchaToken() { return (capId && window.turnstile.getResponse(capId)) || ""; }
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -58,6 +76,7 @@
     toggle(".tr-send", d === "mail" || d === "email");
     toggle(".tr-mail", d === "mail");
     toggle(".tr-email", d === "email");
+    showCaptcha();
     var btn = f.querySelector("button[type=submit]");
     if (!btn.disabled) btn.textContent = submitLabel();
     var consent = f.querySelector(".tr-consent-text");
@@ -93,6 +112,14 @@
     if (d === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.recipient_email)) problems.push("the recipient’s email address");
     if (!b.consent || !b.signature) problems.push("the release check box and your typed signature");
     if (problems.length) { show("err", "Please enter " + esc(problems.join(", ")) + "."); return; }
+    if (needsCaptcha()) {
+      b.captcha = captchaToken();
+      if (!b.captcha) {
+        showCaptcha();
+        show("err", "Please finish the “verify you are human” check above, then try again. If you don’t see it, reload the page or call the office at (301) 856-1616.");
+        return;
+      }
+    }
 
     var btn = f.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Sending…";
@@ -102,7 +129,9 @@
 
   // Alumni pay by card on the page first (North's secure card form); the request is saved once the payment goes through.
   function startCard(b, btn) {
-    fetch(api + "/transcript/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
+    var sent = JSON.stringify(b);
+    if (b.captcha) { delete b.captcha; window.turnstile.reset(capId); } // each check works once
+    fetch(api + "/transcript/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: sent })
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (!r.ok) {

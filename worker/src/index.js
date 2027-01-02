@@ -70,7 +70,7 @@ import { approvalMail, approvalsFor, confirmationMail as formMail, deleteTestRes
   noticeRecipients, responseRow, rewriteNotes, saveResponse, validateResponse } from "./forms.js";
 import { file as teacherFile, loadPortal as loadTeacherPortal, login as teacherLogin, portalPage as teacherPortal,
   signedIn as teacherSignedIn } from "./teachers.js";
-import { TABLE as TRANSCRIPT_TABLE, cardAmount, checkPayment, deleteTestRequest, ensureTranscriptTab, needsCard, openCheckout,
+import { TABLE as TRANSCRIPT_TABLE, captchaOn, captchaPassed, cardAmount, checkPayment, deleteTestRequest, ensureTranscriptTab, needsCard, openCheckout,
   officeMail as transcriptOfficeMail, requestRow, requesterMail, settings as transcriptSettings, validateRequest } from "./transcripts.js";
 import { BOARDS as MONDAY_BOARDS, addFormToMonday, addToMonday, deleteFormItem, deleteFromMonday, setupMonday } from "./monday.js";
 import { STEPS as ORGANIZE_STEPS, deleteEmptyTab, inspect as inspectWorkbook, organize as organizeWorkbook } from "./guide.js";
@@ -1109,6 +1109,9 @@ async function transcriptCheckout(request, env, cors) {
   const checked = validateRequest(body, Date.now());
   if (checked.error) return json({ ok: false, error: checked.error }, 400, cors);
   if (!needsCard(checked.request, env)) return json({ ok: false, error: "No card payment is needed for this request" }, 400, cors);
+  if (captchaOn(env) && !(await captchaPassed(env, body.captcha, ip))) {
+    return json({ ok: false, error: "We couldn't confirm you're a person. Please reload the page and try again, or call the office at (301) 856-1616." }, 403, cors);
+  }
   const s = await openCheckout(env);
   if (s.error) {
     console.error("transcript checkout", s.error);

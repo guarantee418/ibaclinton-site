@@ -886,6 +886,43 @@ test("transcript card payment: checkout opens, only an Approved payment saves th
   assert.equal((await worker.fetch(trpost(kid), env)).status, 200);
 });
 
+test("transcript card payment: with the CAPTCHA on, no card session opens without a good check", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: BEFORE });
+  const env = { ...TRENV, TRANSCRIPT_CARD: "on", NORTH_API_KEY: "k", NORTH_CHECKOUT_ID: "c", NORTH_PROFILE_ID: "p",
+    TURNSTILE_SITE_KEY: "site", TURNSTILE_SECRET: "shh" };
+  const good = { success: true, action: "transcript-pay", hostname: "guarantee418.github.io" };
+  let verdict = good, sessions = 0, asked = null;
+  globalThis.fetch = async (url, init = {}) => {
+    url = String(url);
+    if (url.includes("/siteverify")) {
+      asked = JSON.parse(init.body);
+      if (verdict === "down") throw new Error("network");
+      return new Response(JSON.stringify(verdict), { status: 200 });
+    }
+    if (url.endsWith("/api/sessions")) { sessions++; return new Response(JSON.stringify({ token: "tok" }), { status: 200 }); }
+    throw new Error("unexpected " + url);
+  };
+  const origin = "https://guarantee418.github.io";
+  const open = (captcha, e = env) => worker.fetch(new Request("https://lunch.test/transcript/checkout", { method: "POST",
+    body: JSON.stringify({ ...TR, captcha }), headers: { Origin: origin, "CF-Connecting-IP": "9.9.9.7" } }), { ...e, LUNCH_KV: kv({}) });
+  const settings = async (e) => (await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: origin } }), e)).json();
+  assert.equal((await settings(env)).captcha, "site");
+  for (const token of [undefined, "", "x".repeat(2049), { a: 1 }]) assert.equal((await open(token)).status, 403);
+  assert.equal(asked, null); // junk is refused without asking Cloudflare
+  for (const v of [{ success: false, "error-codes": ["timeout-or-duplicate"] }, { ...good, action: "other" }, { ...good, hostname: "evil.test" }, "down"]) {
+    verdict = v;
+    assert.equal((await open("tok1")).status, 403, JSON.stringify(v));
+  }
+  assert.equal(sessions, 0);
+  verdict = good;
+  assert.equal((await open("tok1")).status, 200);
+  assert.deepEqual([sessions, asked.secret, asked.response, asked.remoteip], [1, "shh", "tok1", "9.9.9.7"]);
+  // Either key missing: off, as before.
+  const off = { ...env, TURNSTILE_SECRET: "" };
+  assert.equal("captcha" in (await settings(off)), false);
+  assert.equal((await open(undefined, off)).status, 200);
+});
+
 // ------------------------------------------------------------------ Request Info inquiries
 import { COLUMNS as IN_COLUMNS, validateInquiry, inquiryRow, familyMail as inFamilyMail, officeMail as inOfficeMail } from "../src/inquiries.js";
 

@@ -5,7 +5,8 @@ name: Deploy hot lunch order service
 # MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET, LUNCH_SETUP_KEY. Optional: MONDAY_TOKEN (copies tour sign-ups,
 # info requests and transcript requests to Monday.com boards; the last step makes the boards) and
 # TEACHER_REPO_TOKEN (read-only GitHub token for the private Teacher Portal repo) and NORTH_API_KEY (North Embedded
-# Checkout private key for card payments in the transcript form; TRANSCRIPT_CARD in wrangler.toml turns it on).
+# Checkout private key for card payments in the transcript form; TRANSCRIPT_CARD in wrangler.toml turns it on) and
+# TURNSTILE_SECRET (CAPTCHA on that form; needed once TURNSTILE_SITE_KEY in wrangler.toml is filled in).
 on:
   workflow_dispatch:
 
@@ -32,6 +33,7 @@ jobs:
       MONDAY_TOKEN: ${{ secrets.MONDAY_TOKEN }}
       TEACHER_REPO_TOKEN: ${{ secrets.TEACHER_REPO_TOKEN }}
       NORTH_API_KEY: ${{ secrets.NORTH_API_KEY }}
+      TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
       WRANGLER: npx --yes wrangler@3.114.0
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +42,11 @@ jobs:
           node-version: 22
       - name: Test
         run: node --test test/worker.test.mjs
+      - name: The CAPTCHA has both of its keys, or neither
+        run: |
+          if grep -qE '^TURNSTILE_SITE_KEY = "[^"]+"' wrangler.toml && [ -z "$TURNSTILE_SECRET" ]; then
+            echo "TURNSTILE_SITE_KEY is set but the TURNSTILE_SECRET repository secret is missing. Nothing was deployed."; exit 1
+          fi
       - name: Find or create the KV namespace
         run: |
           id=$($WRANGLER kv namespace list | node -e '
@@ -63,6 +70,7 @@ jobs:
           if [ -n "$MONDAY_TOKEN" ]; then printf '%s' "$MONDAY_TOKEN" | $WRANGLER secret put MONDAY_TOKEN; fi
           if [ -n "$TEACHER_REPO_TOKEN" ]; then printf '%s' "$TEACHER_REPO_TOKEN" | $WRANGLER secret put TEACHER_REPO_TOKEN; fi
           if [ -n "$NORTH_API_KEY" ]; then printf '%s' "$NORTH_API_KEY" | $WRANGLER secret put NORTH_API_KEY; fi
+          if [ -n "$TURNSTILE_SECRET" ]; then printf '%s' "$TURNSTILE_SECRET" | $WRANGLER secret put TURNSTILE_SECRET; fi
       - name: Check it answers
         run: curl -fsS "$(cat url.txt)/health"
       - name: Make sure the workbook has its Teachers and Homerooms tabs

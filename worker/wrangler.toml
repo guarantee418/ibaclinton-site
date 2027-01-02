@@ -52,6 +52,9 @@ TRANSCRIPT_PAY_TOTAL = "10.30"
 TRANSCRIPT_CARD = "on"
 NORTH_CHECKOUT_ID = "d27ea03b-a131-497f-abb0-18d8b0c96b2f"
 NORTH_PROFILE_ID = "38ff216e-372b-4a4f-b752-c73444793fee"
+# CAPTCHA on that card step (Cloudflare Turnstile widget for ibaclinton.com): its site key, which is public. Its secret key
+# is the repo secret TURNSTILE_SECRET. Empty = no CAPTCHA. Publish the site before turning this on.
+TURNSTILE_SITE_KEY = ""
 # Who hears about each Request Info inquiry (src/inquiries.js); comma-separated.
 INQUIRY_NOTIFY = "iba@ibcministries.org,ggreene@ibcministries.org"
 # Who hears about each absence report (src/absences.js); the homeroom teacher is Cc'd from the Teachers tab.
