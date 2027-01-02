@@ -823,7 +823,7 @@ test("POST /transcript end to end: saves the row (adding the tab), emails the re
   assert.match(out.request_id, /^[A-Z0-9]{5}$/); assert.equal(out.fee_alumni, 10); assert.equal(out.pay_url, "");
   assert.ok(calls.some((c) => c.url.includes("/worksheets/add")));
   const mails = calls.filter((c) => c.url.endsWith("/me/sendMail")).map((c) => JSON.parse(c.init.body).message);
-  assert.deepEqual(mails.map((m) => m.toRecipients[0].emailAddress.address), ["pat@example.com", "office@school.test"]);
+  assert.deepEqual(mails.map((m) => m.toRecipients[0].emailAddress.address), ["office@school.test", "pat@example.com"]);
   const bad = await worker.fetch(trpost({ ...TR, signature: "" }), { ...TRENV, LUNCH_KV: kv({ ms_refresh: "rt1" }) });
   assert.equal(bad.status, 400);
   const get = await worker.fetch(new Request("https://lunch.test/transcripts", { headers: { Origin: "https://guarantee418.github.io" } }), TRENV);
@@ -2007,7 +2007,7 @@ test("the 7 AM run on the conference day sends each family's reminder once; othe
   assert.equal(sent(), 1);
   await run("2026-11-16T12:00:00Z");   // never twice
   assert.equal(sent(), 1);
-  assert.equal(await env.LUNCH_KV.get("confremind:2026-11-16"), "1");
+  assert.equal(JSON.parse(await env.LUNCH_KV.get("confremind:2026-11-16")).done, true);
 });
 
 // ------------------------------------------------------------------ absence documents (doctor's notes)

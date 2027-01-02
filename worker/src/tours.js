@@ -5,6 +5,7 @@
 // on the Tours tab of the office workbook; the service adds that tab when it is missing. The table decides
 // how full a tour is: a row the office deletes frees a spot, and a row the office types in (for a family
 // who calls) takes one. They type the tour date like 1/28/2027 and the time like 1:00 PM.
+import { text } from "./cells.js";
 
 import { normTime } from "./conferences.js";
 
@@ -157,7 +158,7 @@ export function tourConflict(s, signups) {
 // The row in COLUMNS order. Pass the table's own headings (readSignups' .head) to get the row in that order
 // instead: a column the table doesn't have is left out, and one the office added stays blank.
 export function signupRow(s, id, submitted, head) {
-  const row = [submitted, usDate(s.tour.date), s.tour.time, text(`${s.first} ${s.last}`), s.email, text(s.phone),
+  const row = [submitted, usDate(s.tour.date), s.tour.time, text(`${s.first} ${s.last}`), text(s.email), text(s.phone),
     text(s.children), text(s.notes), id, text(s.address), text(s.heard)];
   if (!head || !head.length) return row;
   return head.map((h) => (COLUMNS.includes(h) ? row[COLUMNS.indexOf(h)] : ""));
@@ -226,7 +227,6 @@ function normDate(v) {
   return iso ? iso[1] : "";
 }
 
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 function usDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);

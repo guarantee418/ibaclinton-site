@@ -16,6 +16,7 @@
 // North's checkout.js with its token; after the payment the page sends the form again with that token, and the
 // service asks North (GET /api/sessions/status) whether it was Approved for the right amount before saving the row
 // as "Paid online". A checkout in Draft mode on developer.north.com is North's sandbox: no real money.
+import { text } from "./cells.js";
 
 export const SHEET = "Transcripts";
 export const TABLE = "Requests";
@@ -171,9 +172,9 @@ export function requestRow(q, id, submitted, env, paid) {
   const feeCell = !amount ? "None" : paid ? `${money(paid.amount)} paid, card ${paid.card || "?"}, auth ${paid.auth || "?"}` : money(amount);
   return [submitted, id, startStatus(q, env, paid), feeCell, q.who === "alumni" ? "Alumni" : "Current",
     text(`${q.first} ${q.last}`), text(q.former), usDate(q.birth), q.who === "alumni" ? q.year : q.grade,
-    text(q.relation === "parent" ? `${q.requester} (parent/guardian)` : "Student"), q.email, text(q.phone),
+    text(q.relation === "parent" ? `${q.requester} (parent/guardian)` : "Student"), text(q.email), text(q.phone),
     q.official, q.copies, text(reasonText(q)), DELIVERY[q.delivery], text(q.send_to), text(q.attention),
-    text(address(q)), q.recipient_email, text(q.notes), text(q.signature)];
+    text(address(q)), text(q.recipient_email), text(q.notes), text(q.signature)];
 }
 
 // What the requester is told about paying, as plain sentences (the email escapes them).
@@ -300,7 +301,6 @@ function deliveryText(q) {
   return `By mail to ${to}, ${address(q)}`;
 }
 
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 function money(n) { return "$" + Number(n).toFixed(2); }
 

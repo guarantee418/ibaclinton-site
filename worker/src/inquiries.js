@@ -4,6 +4,7 @@
 // Each inquiry is one row of the "InfoRequests" table on the Inquiries tab of the office workbook (the service
 // adds that tab when it is missing); the office changes Status as it follows up (for example Called, Toured,
 // Enrolled). The family gets a confirmation and INQUIRY_NOTIFY gets the details.
+import { text } from "./cells.js";
 
 export const SHEET = "Inquiries";
 export const TABLE = "InfoRequests";
@@ -64,7 +65,7 @@ export function validateInquiry(body, now) {
 }
 
 export function inquiryRow(q, id, received) {
-  return [received, id, "New", text(`${q.first} ${q.last}`), text(q.parent2), q.email, text(q.phone),
+  return [received, id, "New", text(`${q.first} ${q.last}`), text(q.parent2), text(q.email), text(q.phone),
     text(`${q.student_first} ${q.student_last}`), q.age, q.grade, usDate(q.birthday), text(q.others),
     text(q.school), text(q.heard)];
 }
@@ -127,7 +128,6 @@ export async function deleteTestInquiry(call, id) {
 }
 
 // ------------------------------------------------------------------ helpers
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 function usDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);

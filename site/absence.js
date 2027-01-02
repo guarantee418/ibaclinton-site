@@ -51,7 +51,7 @@
       .then(function (d) {
         if (!d.ok) throw new Error(d.error || "");
         if (window.ibaFormSent) window.ibaFormSent(f); f.reset(); f.hidden = true;
-        show("ok", "<b>Thank you!</b> The absence was reported to the school office and your child’s teacher" +
+        show("ok", "<b>Thank you!</b> The absence was reported to the school office" + (d.teacher_told === false ? "" : " and your child’s teacher") +
           (b.document ? ", and your document went to the office. " : ". ") +
           "A confirmation email is on its way" + (d.email_sent ? "." : " (if it doesn’t arrive, please call the office)."));
       })

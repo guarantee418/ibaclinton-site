@@ -28,7 +28,7 @@ def _date(value):
         return None
 
 def _time(value):
-    """'9:00 AM', '1 PM' or '13:00' -> minutes after midnight, else None."""
+    """'9:00 AM', '1 PM', '13:00' or '1:00' (the school day, so PM) -> minutes after midnight, else None."""
     m = re.fullmatch(r"\s*(\d{1,2})(?::(\d{2}))?\s*([AaPp])?\.?\s*[Mm]?\.?\s*", str(value or ""))
     if not m:
         return None
@@ -37,6 +37,8 @@ def _time(value):
         if not 1 <= h <= 12:
             return None
         h = h % 12 + (12 if ampm == "P" else 0)
+    elif 1 <= h <= 6:
+        h += 12  # "1:00" typed without PM: the school day, not the middle of the night
     if h > 23 or mins > 59:
         return None
     return h * 60 + mins

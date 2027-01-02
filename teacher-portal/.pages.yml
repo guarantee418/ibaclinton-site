@@ -159,6 +159,8 @@ content:
           - name: text
             label: Text
             type: rich-text
+            options:
+              format: html
           - name: links
             label: Links and files
             type: object
@@ -206,6 +208,8 @@ content:
               - name: text
                 label: Text
                 type: rich-text
+                options:
+                  format: html
               - name: file
                 label: File (optional)
                 type: file
@@ -241,6 +245,8 @@ content:
               - name: notes
                 label: Notes
                 type: rich-text
+                options:
+                  format: html
               - name: file
                 label: File (optional)
                 type: file

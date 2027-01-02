@@ -389,6 +389,8 @@ content:
           - name: text
             label: Text
             type: rich-text
+            options:
+              format: html
           - name: links
             label: Links and PDFs
             type: object
@@ -436,6 +438,8 @@ content:
               - name: text
                 label: Text
                 type: rich-text
+                options:
+                  format: html
               - name: file
                 label: PDF (optional)
                 type: file

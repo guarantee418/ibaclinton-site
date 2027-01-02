@@ -38,10 +38,16 @@ export function gitHub(env, path, accept = "application/vnd.github.raw+json") {
 export async function loadPortal(env, now = Date.now()) {
   if (!env.TEACHER_REPO || !env.TEACHER_REPO_TOKEN) return null;
   if (cache.data && now - cache.at < 30000) return cache.data;
-  const r = await gitHub(env, "built/portal.json");
-  if (!r.ok) throw new Error(`teacher portal ${r.status}`);
-  cache = { at: now, data: await r.json() };
-  return cache.data;
+  try {
+    const r = await gitHub(env, "built/portal.json");
+    if (!r.ok) throw new Error(`teacher portal ${r.status}`);
+    cache = { at: now, data: await r.json() };
+    return cache.data;
+  } catch (err) {
+    // GitHub is down or its token ran out: a recent copy will do, else "isn't set up yet" (null).
+    console.error("teacher portal", err && err.message);
+    return cache.data && now - cache.at < 3600000 ? cache.data : null;
+  }
 }
 
 // ------------------------------------------------------------------ passwords and tokens
@@ -96,7 +102,7 @@ export async function login(request, env, cors, json) {
   const text = await request.text();
   if (text.length > 2000) return json({ ok: false, error: "Too large" }, 413, cors);
   let body;
-  try { body = JSON.parse(text); } catch { return json({ ok: false, error: "Bad request" }, 400, cors); }
+  try { body = JSON.parse(text) || {}; } catch { return json({ ok: false, error: "Bad request" }, 400, cors); }
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const fails = parseInt((await env.LUNCH_KV.get(`rltp:${ip}`)) || "0", 10);
   if (fails >= MAX_FAILS) return json({ ok: false, error: "Too many tries; please wait an hour or ask the office" }, 429, cors);

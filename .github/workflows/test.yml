@@ -1,0 +1,29 @@
+name: Tests
+
+# Runs the service's tests, the page builders' tests and a trial build on every pull request.
+# It has no secrets and can't publish or deploy anything.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Order and forms service
+        run: node --test worker/test/*.test.mjs
+      - name: Page builders
+        run: python3 -m unittest discover -s tests
+      - name: Trial build
+        run: python3 build.py
+      - name: Scripts have no syntax errors
+        run: for f in site/*.js; do node --check "$f" || exit 1; done
