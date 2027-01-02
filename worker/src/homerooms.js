@@ -88,6 +88,13 @@ export function specialRows(menu, existing = []) {
     keyed.set(`${iso}|${r[1]}|${Number(r[2])}`, [iso, String(r[1]), Number(r[2]), Number(r[3]) || 0]);
   }
   const weeks = menu && Array.isArray(menu.weeks) ? menu.weeks : [];
+  // A listed week follows the menu: when the office takes a day's special price off, its extra goes too. An entry
+  // for a usual price that has since changed stays, for orders already placed at that price.
+  const special = new Map(weeks.map((w) => [String(w.week_start || ""),
+    new Set((w.days || []).filter((d) => d.prices).map((d) => String(d.key)))]));
+  for (const [k, [iso, day]] of keyed) {
+    if (special.has(iso) && !special.get(iso).has(day.toLowerCase())) keyed.delete(k);
+  }
   const usual = (menu && menu.prices) || {};
   for (const w of weeks) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(w.week_start || ""))) continue;

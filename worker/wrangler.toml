@@ -7,12 +7,14 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
-# Every day at 11:00 and 12:00 UTC (7 AM Eastern is 11:00 in summer time, 12:00 in winter); the Worker acts
-# only on the run that falls at 7 AM Eastern: homeroom lunch lists on Mondays, and the conference reminders
+# Every day in the hours from 11:00 and 12:00 UTC (7 AM Eastern is 11:00 in summer time, 12:00 in winter); the Worker acts
+# only on the runs in the 7 AM Eastern hour: homeroom lunch lists on Mondays, and the conference reminders
 # on the conference day. Don't use day numbers here: Cloudflare counts 1 as Sunday, so
 # "* * 1" ran on Sundays and nothing was sent (10/26/2026); weekdays are checked in the code instead.
 [triggers]
-crons = ["0 11 * * *", "0 12 * * *"]
+# Four runs in that hour: each sends at most 25 emails, and a later one finishes what an earlier one didn't (src/index.js
+# sendOnce; nobody gets two).
+crons = ["0,15,30,45 11 * * *", "0,15,30,45 12 * * *"]
 
 # KV namespace for Microsoft's sign-in token and short-lived values. The workflow fills in the id.
 [[kv_namespaces]]

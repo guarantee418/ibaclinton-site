@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import re
+from zoneinfo import ZoneInfo
 
 MAX_QUESTIONS = 20
 MAX_CHOICES = 40  # 36 meeting times on the teacher self-evaluation (Garrett, 2026-12-10)
@@ -30,7 +31,7 @@ TYPES = {
 FIXED = ["Received", "Response #", "Status", "Notes", "Name", "Email"]
 # The workbook's own tabs (worker/src/guide.js ORDER): a form named like one gets " form" added to its tab name.
 TABS = ["How to use", "Orders", "Kitchen", "Homerooms", "Gradelink", "Teachers", "Staff Families", "Conferences", "Tours",
-        "Transcripts", "Inquiries", "Feedback", "Absences"]
+        "Transcripts", "Inquiries", "Feedback", "Absences", "Days Off (HRLY)", "Days Off (9)", "Days Off (12)"]
 
 def esc(value):
     return html.escape(str(value or "").strip())
@@ -123,7 +124,7 @@ def _extras(f, name, questions):
 
 def closed_now(s, today=None):
     """True once the form's last day has passed (Eastern; the page and the service check again)."""
-    today = today or (datetime.datetime.utcnow() - datetime.timedelta(hours=5)).date()
+    today = today or datetime.datetime.now(ZoneInfo("America/New_York")).date()
     return bool(s.get("closes")) and today > datetime.date.fromisoformat(s["closes"])
 
 def specs(data, prefix="", where="The Kings' Corner"):

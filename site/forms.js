@@ -11,11 +11,11 @@
     // A last day (data-closes, Eastern): the page is only rebuilt on a save, so check it here too.
     var closes = f.getAttribute("data-closes");
     if (closes) {
-      var end = new Date(closes + "T23:59:59-05:00");
-      if (Date.now() > end.getTime()) {
+      var today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+      if (today > closes) {
         f.hidden = true;
         status.className = "cf-status notice";
-        status.textContent = "This form closed on " + end.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York"}) + ". Questions? Call the office at (301) 856-1616.";
+        status.textContent = "This form closed on " + new Date(closes + "T12:00:00Z").toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric", timeZone: "UTC"}) + ". Questions? Call the office at (301) 856-1616.";
         return;
       }
     }

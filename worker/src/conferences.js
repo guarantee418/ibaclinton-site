@@ -6,6 +6,7 @@
 // is missing. The table is also what decides which times are taken, so a row the office deletes frees
 // its time, and a row the office types in (for a parent who calls) blocks it: they type the teacher as
 // the website shows it and the time like "9:30 AM".
+import { text } from "./cells.js";
 
 export const SHEET = "Conferences";
 export const TABLE = "Bookings";
@@ -118,7 +119,7 @@ export function conflict(b, schedule, bookings) {
 
 export function bookingRow(b, schedule, id, submitted) {
   return [submitted, usDate(schedule.date), b.slot.label, b.teacher.name, text(b.student), text(`${b.first} ${b.last}`),
-    b.email, text(b.phone), text(b.notes), id];
+    text(b.email), text(b.phone), text(b.notes), id];
 }
 
 export function parentMail(b, schedule, id, env) {
@@ -340,7 +341,6 @@ function normDate(v) {
 }
 
 // Text the sheet must not read as a formula; a leading apostrophe isn't shown.
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 function usDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);

@@ -4,6 +4,7 @@
 // Each response is one row of the "Responses" table on the Feedback tab of the office workbook (the service adds
 // that tab when it is missing). Email is required so the office can reply (Garrett, 2026-10-20); name and phone are optional.
 // No email goes out: the office and Mr. Greene read the tab and update Status.
+import { text } from "./cells.js";
 
 export const SHEET = "Feedback";
 export const TABLE = "Responses";
@@ -50,7 +51,7 @@ export function validateFeedback(body) {
 }
 
 export function feedbackRow(q, id, received) {
-  return [received, id, "New", text(q.name || "(no name)"), q.email, text(q.phone), text(q.grades), q.topic, text(q.message), ""];
+  return [received, id, "New", text(q.name || "(no name)"), text(q.email), text(q.phone), text(q.grades), q.topic, text(q.message), ""];
 }
 
 // Removes one TEST response by its number (admin upkeep); only a row whose Name starts with "TEST".
@@ -68,7 +69,6 @@ export async function deleteTestFeedback(call, id) {
 }
 
 // ------------------------------------------------------------------ helpers
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 async function must(p) {
   const r = await p;

@@ -155,12 +155,27 @@
     if (st) { st.className = "notice err"; st.textContent = msg; }
   }
 
+  // The card was charged but the request didn't get through: the same payment can be sent again, never charged again.
+  function paidError(b, msg) {
+    cardError(msg);
+    var st = document.getElementById("tr-card-status");
+    if (!st) return;
+    var again = document.createElement("button");
+    again.type = "button"; again.className = "btn"; again.textContent = "Send my request again";
+    again.addEventListener("click", function () {
+      st.className = ""; st.textContent = "Payment received. Sending your request…";
+      send(b, null);
+    });
+    st.appendChild(document.createElement("br"));
+    st.appendChild(again);
+  }
+
   function send(b, btn) {
     fetch(api + "/transcript", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) })
       .then(function (r) { return r.json(); })
       .then(function (r) {
         if (!r.ok) {
-          if (!btn) { cardError(r.error || "Something went wrong. Please call the office at (301) 856-1616."); return; }
+          if (!btn) { paidError(b, r.error || "Something went wrong. Please call the office at (301) 856-1616."); return; }
           show("err", esc(r.error || "Something went wrong. Please try again or call the office."));
           btn.disabled = false; btn.textContent = submitLabel();
           return;
@@ -191,7 +206,7 @@
         done.scrollIntoView({ block: "start" });
       })
       .catch(function () {
-        if (!btn) { cardError("Your payment went through, but we couldn’t reach the request service. Please call the office at (301) 856-1616."); return; }
+        if (!btn) { paidError(b, "Your payment went through, but we couldn’t reach the request service. Please try again (you won’t be charged twice) or call the office at (301) 856-1616."); return; }
         show("err", "We couldn’t reach the request service. Please check your connection and try again, or call the office at (301) 856-1616.");
         btn.disabled = false; btn.textContent = submitLabel();
       });

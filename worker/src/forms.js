@@ -7,6 +7,7 @@
 // (a question renamed, removed or moved, or a heading changed in Excel), the next response starts a new tab
 // ("Name 2", table "Form_Name_2"), so an answer never lands under the wrong heading. The tab in use is kept in KV.
 // The person gets a confirmation with their answers; FORM_NOTIFY (iba@ and ibs@) gets the details, Reply-To them.
+import { text } from "./cells.js";
 
 export const FIXED = ["Received", "Response #", "Status", "Notes", "Name", "Email"]; // forms.py FIXED
 const FIXED_WIDTHS = [130, 90, 100, 200, 160, 210];
@@ -105,7 +106,7 @@ export function slotTaken(rows, slot, email) {
 }
 export async function bookSlot(call, form, entry, id, received, rows) {
   const slot = slotAnswer(form, entry);
-  const values = [[received, id, text(entry.name), entry.email, form.name, slot]];
+  const values = [[received, id, text(entry.name), text(entry.email), form.name, slot]];
   const t = encodeURIComponent(form.slot_table);
   const mine = rows.find((x) => x.email === entry.email);
   if (mine) return (await call("PATCH", `/tables/${t}/rows/itemAt(index=${mine.index})`, { values })).ok;
@@ -133,7 +134,7 @@ async function makeSlotTab(call, form) {
 }
 
 export function responseRow(entry, id, received) {
-  return [received, id, "New", "", text(entry.name), entry.email, ...entry.answers.map((a) => (/^\d+\/\d+\/\d{4}$/.test(a) ? a : text(a)))];
+  return [received, id, "New", "", text(entry.name), text(entry.email), ...entry.answers.map((a) => (/^\d+\/\d+\/\d{4}$/.test(a) ? a : text(a)))];
 }
 
 // Adds the row to the form's table, making the tab, adding columns or starting a new tab as needed.
@@ -272,8 +273,10 @@ export function approvalsFor(form, entry) {
 // leaving out anyone who gets an approval request instead. A form with one_email (Garrett, 2026-10-26: Activity
 // Request) sends no separate approval requests: the needed approvers are on the one email too, and answer by Reply All.
 export function noticeRecipients(form, env, approvals = []) {
+  // A private form goes only to its own list: with none it has nobody to go to, never the general office list.
+  const general = form.private ? [] : String(env.FORM_NOTIFY || "").split(",");
   const asked = new Set(form.one_email ? [] : approvals.filter((a) => a.needed).map((a) => a.email.toLowerCase()));
-  const list = (form.notify && form.notify.length ? form.notify : String(env.FORM_NOTIFY || "").split(","))
+  const list = (form.notify && form.notify.length ? form.notify : general)
     .concat(approvals.filter((a) => (form.one_email ? a.needed : !a.needed)).map((a) => a.email));
   return [...new Set(list.map((a) => a.trim().toLowerCase()).filter((a) => a && !asked.has(a)))];
 }
@@ -391,7 +394,6 @@ export async function deleteTestResponse(call, kv, id) {
 // ------------------------------------------------------------------ helpers
 export function colLetter(i) { return (i >= 26 ? colLetter(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26)); }
 
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 async function must(p) {
   const r = await p;

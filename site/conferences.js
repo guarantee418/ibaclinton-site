@@ -59,7 +59,8 @@
   }
 
   function route() {
-    var id = decodeURIComponent(location.hash.replace(/^#/, ""));
+    var id = location.hash.replace(/^#/, "");
+    try { id = decodeURIComponent(id); } catch (e) { /* a broken link: no teacher opens */ }
     var t = schedule && teacher(id);
     pick.hidden = list.hidden = !!t;
     panel.hidden = !t;

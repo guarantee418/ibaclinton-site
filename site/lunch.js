@@ -127,7 +127,7 @@
       if (unpicked.length) problems.push("a choice for " + unpicked.join(" and ") + " for " + (kid.name || who));
       order.children.push(kid);
     });
-    if (problems.length) { show("err", "Please add " + problems.join(", ") + "."); return; }
+    if (problems.length) { show("err", "Please add " + problems.join(", ").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "."); return; }
 
     var btn = form.querySelector("button[type=submit]");
     btn.disabled = true; btn.textContent = "Placing order…";

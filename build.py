@@ -11,7 +11,7 @@ fulltitle (the browser tab title, instead of "<title> | Independent Baptist Acad
 families for this page only), hidden (yes = asks search engines not to list the page and leaves it out of
 sitemap.xml; for the Teacher Portal).
 """
-import html, json, pathlib, re
+import html, json, pathlib, re, urllib.parse
 from html.parser import HTMLParser
 
 import conferences
@@ -66,7 +66,7 @@ def safe_url(value):
 
 def public_file(root):
     """Where an uploaded file (site/files/) is linked from; the Teacher Portal (teachers.py) passes its own."""
-    return lambda name: f"{root}files/" + html.escape(name, quote=True)
+    return lambda name: f"{root}files/" + urllib.parse.quote(name)
 
 def docs_list(items, root, file_url=None):
     file_url = file_url or public_file(root)
@@ -113,7 +113,9 @@ def clean_html(value):
     c = _Clean()
     c.feed(str(value or ""))
     c.close()
-    return "".join(c.out).strip()
+    # Text the editor saved as Markdown (before .pages.yml asked for HTML) still has its **bold** and *italic* stars.
+    out = re.sub(r"\*\*(?=\S)([^*<>]+?)(?<=\S)\*\*", r"<strong>\1</strong>", "".join(c.out))
+    return re.sub(r"(?<![\w*])\*(?=\S)([^*<>]+?)(?<=\S)\*(?![\w*])", r"<em>\1</em>", out).strip()
 
 def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", str(value or "").lower()).strip("-")

@@ -9,6 +9,7 @@
 // A parent may attach one document (a doctor's note: PDF or photo). It is saved in the office OneDrive under
 // DOC_FOLDER, its link goes in the row's Document column, and it is attached to the office email. The homeroom
 // teacher then gets a separate notice without it, so a medical note goes only to the office.
+import { text } from "./cells.js";
 
 import { GRADES as HOMEROOM_GRADES } from "./homerooms.js";
 import { NOTES } from "./guide.js";
@@ -149,18 +150,18 @@ export function homeroomFor(teachers, grade) {
 
 export function absenceRow(q, id, received, teacher, docCell = "") {
   return [received, id, usDate(q.from), q.to ? usDate(q.to) : "", text(`${q.first} ${q.last}`), q.grade, q.reason,
-    text(q.details), text(q.parent), q.email, text(q.phone), teacher ? text(teacher.teacher) : "No email on Teachers tab", "",
+    text(q.details), text(q.parent), text(q.email), text(q.phone), teacher ? text(teacher.teacher) : "No email on Teachers tab", "",
     docCell];
 }
 
-export function parentMail(q, id, env, doc = null) {
+export function parentMail(q, id, env, doc = null, teacher = null) {
   const e = escapeHtml;
   const content =
     `<p>Dear ${e(q.parent)},</p>` +
     `<p>Thank you for letting us know. We received your absence report for <b>${e(q.first)} ${e(q.last)}</b> ` +
     `(${e(q.grade)}): <b>${e(when(q))}</b>, ${e(q.reason.toLowerCase())}. Your report number is <b>${e(id)}</b>.</p>` +
     (doc ? `<p>We also received your document (${e(doc.name)}). Only the school office sees it.</p>` : "") +
-    `<p>The school office and your child's homeroom teacher have been told. If anything changes, reply to this ` +
+    `<p>The school office${teacher ? " and your child's homeroom teacher have" : " has"} been told. If anything changes, reply to this ` +
     `email or call the school office at (301) 856-1616.</p>` +
     `<p>Gratefully,<br>${e(env.SIGNATURE || "Independent Baptist Academy").replace(/\n/g, "<br>")}</p>`;
   const message = {
@@ -253,7 +254,6 @@ function easternIso(now) {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
-function text(s) { return /^[=+\-@]/.test(s) ? `'${s}` : s; }
 
 function usDate(iso) {
   const [y, m, d] = iso.split("-").map(Number);
